@@ -67,7 +67,9 @@ FROM base AS runtime
 USER root
 # Native gems are already compiled. Do not ship the build toolchain or
 # Linux development headers as part of the runnable filesystem.
-RUN --network=none target="$(gcc -dumpmachine | tr _ -)" && \
+# Ubuntu includes an unmanaged Pebble supervisor; Puma and workers run directly.
+RUN --network=none rm -f /usr/bin/pebble && \
+    target="$(gcc -dumpmachine | tr _ -)" && \
     DEBIAN_FRONTEND=noninteractive apt-get -o Dir::Etc::SourceParts=- \
     --no-download --no-auto-remove -y purge build-essential linux-libc-dev make \
       gcc gcc-15 "gcc-$target" "gcc-15-$target" g++ g++-15 "g++-$target" "g++-15-$target" && \
