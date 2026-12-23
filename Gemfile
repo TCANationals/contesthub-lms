@@ -69,7 +69,7 @@ gem "nokogiri", require: false
 gem "oj", "~> 3.17", ">= 3.17.3"
 gem "ostruct", "~> 0.6", require: false
 gem "outrigger", "~> 3.0"
-gem "parallel", "~> 1.23", require: false
+gem "parallel", "~> 2.3", require: false
 gem "pdf-reader", "~> 2.17"
 gem "pg_query", "~> 6.0", require: false
 gem "prosopite", "~> 2.1"
