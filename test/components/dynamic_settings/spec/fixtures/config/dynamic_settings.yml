@@ -1,0 +1,20 @@
+development:
+  config:
+    canvas:
+      example:
+        host: dev.example
+test:
+  config:
+    canvas:
+      example:
+        host: test.example
+    other:
+      example:
+        host: other.example
+  private:
+    canvas:
+      token: private-value
+  store:
+    canvas:
+      keys:
+        current: seed

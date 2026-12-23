@@ -1,0 +1,24 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+root = File.expand_path("..", __dir__)
+suites = File.join(root, "test/components")
+available = Dir.glob("*/spec", base: suites).map { |path| File.dirname(path) }
+names = ARGV.empty? ? available : ARGV
+unknown = names - available
+abort "Unknown components: #{unknown.join(', ')}" unless unknown.empty?
+
+ENV["BUNDLE_GEMFILE"] = File.join(root, "Gemfile")
+components = File.join(root, "lib/components")
+$stdout.sync = true
+
+# Suites define their own Rails stubs, constants and RSpec configuration.
+failed = names.reject do |name|
+  puts "== #{name} =="
+  dir = File.join(suites, name)
+  args = ["bundle", "exec", "rspec", "-I", components]
+  args.push("--require", "spec_helper") if File.file?(File.join(dir, "spec/spec_helper.rb"))
+  system(*args, "spec", chdir: dir)
+end
+
+abort "Failed components: #{failed.join(', ')}" unless failed.empty?

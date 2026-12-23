@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+
+# Only the pinned Git forks use local tarballs.
+(cd vendor/contesthub/js && sha256sum --strict --quiet -c SHA256SUMS)
+yarn install --frozen-lockfile --non-interactive --production=false --ignore-scripts \
+  --registry https://registry.npmjs.org

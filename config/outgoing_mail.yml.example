@@ -1,0 +1,17 @@
+development:
+  delivery_method: "test"
+
+test:
+  delivery_method: "test"
+
+# Use the SES SMTP endpoint and SMTP credentials for the same AWS region.
+# Port 587 uses mandatory STARTTLS; ports 465 and 2465 use implicit TLS.
+production:
+  address: "email-smtp.us-east-1.amazonaws.com"
+  port: 587
+  user_name: "user"
+  password: "password"
+  authentication: "login"
+  domain: "example.com"
+  outgoing_address: "canvas@example.com"
+  default_name: "ContestHub"

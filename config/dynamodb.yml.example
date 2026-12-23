@@ -1,0 +1,16 @@
+# Configure auditors_creds in Rails credentials with aws_access_key_id and aws_secret_access_key.
+development:
+  auditors:
+    region: us-east-42
+    endpoint: http://dynamodb:8000/
+    table_prefix: canvas_auditors_dev
+test:
+  auditors:
+    region: us-east-42
+    endpoint: http://dynamodb:8000/
+    table_prefix: canvas_auditors_test
+production:
+  auditors:
+    region: us-east-42
+    endpoint: http://dynamodb:8000/
+    table_prefix: canvas_auditors_fake

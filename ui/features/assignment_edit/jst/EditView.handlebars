@@ -1,0 +1,192 @@
+<div id="edit_assignment_wrapper">
+  {{#if frozen}}
+    <div class="alert alert-info">
+      <i class="icon-warning"></i> {{#t}}Some settings have been administratively locked.{{/t}}
+    </div>
+  {{/if}}
+  {{#if inClosedGradingPeriod}}
+    <div class="alert alert-info">
+      <i class="icon-warning"></i> {{#t}}Some settings have been disabled because the assignment is in a closed grading period.{{/t}}
+    </div>
+  {{/if}}
+
+
+  <div class="control-group">
+    <div>
+      <label for="assignment_name">{{#t}}Assignment Name{{/t}}
+        <span id="assignment_name_asterisk" aria-hidden="true">*</span>
+      </label>
+      <input id="assignment_name"
+        name="name"
+        placeholder="{{#t "assignment_name"}}Assignment Name{{/t}}"
+        value="{{name}}"
+        type="text"
+        required
+        class="input-block-level"
+        {{#if inClosedGradingPeriod}}
+          readonly
+        {{/if}}
+        {{disabledIfIncludes frozenAttributes "title"}}
+        autofocus></input>
+        <div id="name_errors" aria-live="assertive"></div>
+    </div>
+  </div>
+
+  <div class="control-group">
+    {{#ifIncludes frozenAttributes "description"}}
+      <div class="frozen-description user_content">
+        {{convertApiUserContent description}}
+      </div>
+    {{else}}
+      <textarea id="assignment_description"
+        name="description"
+        aria-label="{{#t "description"}}Description{{/t}}"
+        {{disabledIfIncludes frozenAttributes "description"}}>
+        {{convertApiUserContent description forEditing=1}}
+      </textarea>
+    {{/ifIncludes}}
+  </div>
+
+  <div class="control-group">
+
+    <div class="form-column-left no-group">
+      <label for="assignment_points_possible">
+        {{#t "points_possible"}}Points{{/t}}
+      </label>
+    </div>
+
+    <div class="form-column-right" style="width: unset; margin-bottom: 12px;">
+      <div style="display:inline-flex;align-items:center;gap:8px;">
+        <input id="assignment_points_possible"
+          name="points_possible"
+          style="width: 374px; margin-bottom: unset;"
+          value="{{n pointsPossible}}"
+          type="text"
+          {{#ifAny inClosedGradingPeriod cannotEditGrades}}
+            readonly
+          {{/ifAny}}
+          {{disabledIfIncludes frozenAttributes "points_possible"}}
+        ></input>
+      </div>
+      <div id="points_possible_errors"></div>
+      <div aria-live="polite" role="alert">
+        <div id=point_change_warning class="alert">
+          {{#t}}If you change an assignment's points possible, you must regrade any submissions.{{/t}}
+         </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="assignment_group_selector" class="control-group"></div>
+
+  <div id="grading_type_selector"></div>
+
+  <div id="graded_assignment_fields"
+    style="{{hiddenIf isNotGraded}}">
+
+    {{!--this empty div is in place to push the checkbox to the right of it--}}
+    <div class="form-column-left"></div>
+    <div id="omit-from-final-grade" class="form-column-right" style="margin-top: 14px;">
+      <label class="checkbox">
+        {{#if inClosedGradingPeriod}}
+          {{checkbox "omitFromFinalGrade"
+            id="assignment_omit_from_final_grade"
+            name="omit_from_final_grade"
+            readonly="readonly"
+            aria-readonly="true"
+          }}
+        {{else}}
+          {{checkbox "omitFromFinalGrade"
+            id="assignment_omit_from_final_grade"
+            name="omit_from_final_grade"
+          }}
+        {{/if}}
+        {{#t}}Do not count this assignment towards the final grade{{/t}}
+      </label>
+    </div>
+    {{#if suppressAssignmentAllowed}}
+      <div class="control-group">
+        <div class="form-column-left no-group"></div>
+        <div id="suppress_from_gradebook" class="form-column-right" style="margin-top: 14px;">
+          <label class="checkbox">
+
+              {{checkbox "suppressAssignment"
+                id="assignment_suppress_from_gradebook"
+                name="suppress_from_gradebook"
+              }}
+              {{#t}}Hide from gradebook view and student grades view{{/t}}
+          </label>
+        </div>
+      </div>
+    {{/if}}
+    {{>ui/features/assignment_edit/jst/_submission_types_form.handlebars}}
+
+    {{#if assignment_attempts}}
+      <div id="allowed_attempts_fields" class="control-group">
+        <div class="form-column-left">
+          {{#t "submission_attempts"}}Submission Attempts{{/t}}
+        </div>
+        <div class="form-column-right">
+          <div class="border border-trbl border-round">
+            <div id="allowed-attempts-target"></div>
+          </div>
+        </div>
+      </div>
+    {{/if}}
+
+    {{#unless isLargeRoster}}
+      <div id="group_category_selector"
+        class="control-group">
+      </div>
+    {{/unless}}
+  </div>
+
+  {{#if canFreeze}}
+    <div class="form-column-left"></div>
+    <div class="form-column-right">
+      <div>
+        <label class="checkbox" for="assignment_freeze_on_copy">
+          {{checkbox "freezeOnCopy"
+            id="assignment_freeze_on_copy"
+            name="freeze_on_copy"}}
+            {{#t "freeze_properties"}}Lock assignment properties when copied{{/t}}
+        </label>
+      </div>
+    </div>
+  {{/if}}
+  <fieldset id="overrides-wrapper">
+    <div class="form-column-left">
+      <legend id="assignment_overrides">
+        <label for="assignment_overrides">
+          {{#t}}Assign Access{{/t}}
+        </label>
+      </legend>
+    </div>
+    <div class="overrides-column-right js-assignment-overrides overrideFormFlex">
+    </div>
+  </fieldset>
+</div>
+
+<div class="form-actions">
+  <div class="pull-left">
+    <label class="checkbox" style="text-align:left;" for="assignment_notify_of_update">
+      {{checkbox "notifyOfUpdate"
+        id="assignment_notify_of_update"
+        name="notify_of_update"}}
+      {{#t "notify_content_change"}}Notify users that this content has changed{{/t}}
+    </label>
+  </div>
+  <div class="assignment__action-buttons">
+    <button type="button" class="btn cancel_button">
+      {{#t "#buttons.cancel"}}Cancel{{/t}}
+    </button>
+    {{#unless published}}
+      <button type="button" class="btn btn-default save_and_publish">
+        {{#t "buttons.save_and_publish"}}Save & Publish{{/t}}
+      </button>
+    {{/unless}}
+    <button type="submit" class="btn btn-primary">
+      {{#t "buttons.save"}}Save{{/t}}
+    </button>
+  </div>
+</div>

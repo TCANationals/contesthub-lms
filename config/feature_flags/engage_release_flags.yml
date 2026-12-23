@@ -1,0 +1,24 @@
+---
+assignment_enhancements_teacher_view:
+  state: hidden
+  applies_to: Course
+  shadow: true
+  display_name: Assignment Enhancements Teacher View (Saved)
+  description: Updates to the Teacher saved view of assignments.
+assignment_edit_enhancements_teacher_view:
+  state: hidden
+  applies_to: RootAccount
+  shadow: true
+  display_name: Assignment Enhancements Teacher View (Create/Edit)
+  description: Updates to the Teacher create/edit view of assignments.
+people_page_modernization:
+  state: hidden
+  applies_to: Account
+  shadow: true
+  display_name: People Page Modernization
+  description: People page modernization
+slm_read_from_primary_db:
+  state: hidden
+  applies_to: SiteAdmin
+  display_name: Submission Lifecycle Manager - Read from primary db after recent write
+  description: Ensures that Submission Lifecycle Manager reads from the primary database after a recent write to maintain data consistency.

@@ -1,0 +1,35 @@
+---
+extended_submission_state:
+  state: hidden
+  applies_to: RootAccount
+  display_name: UI features for "extended" Submissions
+  description: Enables UI features for managing "extended" Submissions.
+  environments:
+    ci:
+      state: allowed_on
+    development:
+      state: allowed_on
+allow_limited_access_for_students:
+  state: hidden
+  shadow: true
+  applies_to: RootAccount
+  display_name: Allow Limited Access for Students
+  description: Makes available an account setting to make certain Canvas features unavailable to students in that account.
+
+course_navigation_and_feature_options_permissions:
+  state: hidden
+  applies_to: RootAccount
+  shadow: true
+  display_name: Course Details, Navigation and Feature Options Permissions
+  description: |-
+    Adds three different permissions for more granular control of the Course Settings page.
+    Each permission controls one tab of the Settings page. The permissions are:
+      - Manage Course Details
+      - Manage Course Navigation
+      - Manage Course Feature Options
+  environments:
+    development:
+      state: allowed_on
+    ci:
+      state: allowed
+

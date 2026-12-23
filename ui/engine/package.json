@@ -1,0 +1,14 @@
+{
+  "name": "@canvas/engine",
+  "version": "1.0.0",
+  "description": "Provides boot-up capabilities to front-end bundles",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "dependencies": {
+    "@formatjs/intl-locale": "^3",
+    "@formatjs/intl-pluralrules": "^5"
+  }
+}

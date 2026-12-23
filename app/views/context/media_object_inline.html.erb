@@ -1,0 +1,59 @@
+<%
+# Copyright (C) 2011 - present Instructure, Inc.
+#
+# This file is part of Canvas.
+#
+# Canvas is free software: you can redistribute it and/or modify it under
+# the terms of the GNU Affero General Public License as published by the Free
+# Software Foundation, version 3 of the License.
+#
+# Canvas is distributed in the hope that it will be useful, but WITHOUT ANY
+# WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR
+# A PARTICULAR PURPOSE. See the GNU Affero General Public License for more
+# details.
+#
+# You should have received a copy of the GNU Affero General Public License along
+# with this program. If not, see <http://www.gnu.org/licenses/>.
+%>
+
+<!doctype html>
+<html lang="<%= I18n.locale %>">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title><%= @attachment.display_name %></title>
+  <style>body { margin: 0; display: flex; flex-direction: column; justify-content: center; min-height: 100vh; background: black; color: white; }</style>
+</head>
+<body>
+<% languages = available_locales if @tracks.any? || @can_edit_captions %>
+<% media_tag = @attachment.content_type.start_with?("audio/") ? :audio : :video %>
+<%= content_tag media_tag, controls: true, preload: "metadata", playsinline: true,
+                style: "width:100%;max-height:calc(100vh - 2em)", aria: { label: @attachment.display_name },
+                src: media_attachment_redirect_path(@attachment, location: params[:location]) do %>
+  <% @tracks.each do |track| %>
+    <%= tag.track kind: track.kind, srclang: track.locale, label: languages[track.locale] || track.locale,
+                  src: show_media_attachment_tracks_path(@attachment, track, location: params[:location]) %>
+  <% end %>
+  <%= t("Your browser does not support this media format.") %>
+<% end %>
+<% if @tracks.any? || @can_edit_captions %>
+  <details>
+    <summary><%= t("Captions and subtitles") %></summary>
+    <% @tracks.each do |track| %>
+      <%= link_to languages[track.locale] || track.locale,
+                  show_media_attachment_tracks_path(@attachment, track, location: params[:location]),
+                  download: "#{track.locale}.vtt", style: "color: white" %>
+    <% end %>
+    <% if @can_edit_captions %>
+      <%= form_tag create_media_attachment_tracks_path(@attachment), multipart: true do %>
+        <%= label_tag :locale, t("Language") %>
+        <%= select_tag :locale, options_for_select(languages.invert, I18n.locale.to_s), required: true %>
+        <%= label_tag :track_file, t("Captions (WebVTT or SRT, up to 295 KB)") %>
+        <%= file_field_tag :track_file, accept: ".srt,.vtt", required: true %>
+        <%= submit_tag t("Add or replace captions") %>
+      <% end %>
+    <% end %>
+  </details>
+<% end %>
+</body>
+</html>

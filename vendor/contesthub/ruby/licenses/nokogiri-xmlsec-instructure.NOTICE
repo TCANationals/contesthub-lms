@@ -1,0 +1,9 @@
+nokogiri-xmlsec-instructure 0.12.0 — supplemental attribution
+Authors listed in the MIT-licensed gemspec: Albert J. Wong, Cody Cutrer
+Implementation is based off nokogiri-xmlsec by Colin MacKenzie IV with
+    very heavy modifications.
+Source: https://raw.githubusercontent.com/instructure/nokogiri-xmlsec-instructure/a96b375ca23ee99a520a5e281750352a2dfbfd33/nokogiri-xmlsec-instructure.gemspec
+SHA-256: ebdb9b4fd9d5faa521cef66a880983e66554575bc72c844f0cab717c67ac873a
+
+The accompanying upstream MIT notice is reproduced verbatim, including
+its unfilled fields. Author credits do not identify copyright holders.

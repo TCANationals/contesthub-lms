@@ -1,0 +1,8 @@
+{
+  "type": "module",
+  "name": "@canvas/get-cookie",
+  "private": true,
+  "version": "1.0.0",
+  "author": "neme",
+  "main": "./index.js"
+}

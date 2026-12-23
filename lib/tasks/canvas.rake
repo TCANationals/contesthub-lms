@@ -1,0 +1,182 @@
+# frozen_string_literal: true
+
+require "rake/task_graph"
+require "parallel"
+
+$canvas_tasks_loaded ||= false
+unless $canvas_tasks_loaded
+  $canvas_tasks_loaded = true
+
+  def log_time(name, &)
+    puts "--> Starting: '#{name}'"
+    time = Benchmark.realtime(&)
+    puts "--> Finished: '#{name}' in #{time.round(2)}s"
+    time
+  end
+
+  def parallel_processes
+    processes = (ENV["CANVAS_BUILD_CONCURRENCY"] || Parallel.processor_count).to_i
+    puts "working in #{processes} processes"
+    processes
+  end
+
+  namespace :canvas do
+    desc "Compile javascript and css assets."
+    task :compile_assets do # rubocop:disable Rails/RakeEnvironment
+      # opt out
+      npm_install = ENV["COMPILE_ASSETS_NPM_INSTALL"] != "0"
+      build_css = ENV["COMPILE_ASSETS_CSS"] != "0"
+      build_i18n = ENV["RAILS_LOAD_ALL_LOCALES"] != "0"
+      build_js = ENV["COMPILE_ASSETS_BUILD_JS"] != "0"
+      write_brand_configs = ENV["COMPILE_ASSETS_BRAND_CONFIGS"] != "0"
+      build_prod_js = ENV["RAILS_ENV"] == "production" || ENV["USE_OPTIMIZED_JS"] == "true" || ENV["USE_OPTIMIZED_JS"] == "True"
+      # A development fallback allows debugging with ?optimized_js=0.
+      build_dev_js = ENV["JS_BUILD_NO_FALLBACK"] != "1" && (!build_prod_js || ENV["SKIP_SOURCEMAPS"] != "1")
+
+      batches = Rake::TaskGraph.draw do
+        task "brand_configs:write" => ["js:gulp_rev"] if write_brand_configs
+        task "css:compile" => ["js:gulp_rev"] if build_css
+        task "js:yarn_install" if npm_install
+        task "js:gulp_rev" => [
+          ("js:yarn_install" if npm_install),
+          ("i18n:generate_js" if build_i18n)
+        ].compact
+
+        if build_i18n
+          task "i18n:generate_js" => [
+            ("js:yarn_install" if npm_install)
+          ].compact
+        end
+
+        if build_js && build_dev_js
+          task "js:webpack_development" => ["js:gulp_rev"]
+        end
+
+        if build_js && build_prod_js
+          task "js:webpack_production" => ["js:gulp_rev"]
+        end
+      end
+
+      batch_times = []
+      real_time = Benchmark.realtime do
+        batches.each do |tasks|
+          batch_times += Parallel.map(tasks, in_processes: parallel_processes) do |task|
+            name, runner = if task.is_a?(Hash)
+                             task.values_at(:name, :runner)
+                           else
+                             [task, -> { Rake::Task[task].invoke }]
+                           end
+
+            log_time(name, &runner)
+          end
+        end
+      end
+
+      combined_time = batch_times.sum
+
+      puts(
+        "Finished compiling assets in #{real_time.round(2)}s. " \
+        "Parallelism saved #{(combined_time - real_time).round(2)}s " \
+        "(#{(real_time.to_f / combined_time.to_f * 100.0).round(2)}%)"
+      )
+    end
+
+    desc "Just compile css and js for development"
+    task :compile_assets_dev do
+      ENV["COMPILE_ASSETS_NPM_INSTALL"] = "0"
+      ENV["COMPILE_ASSETS_BRAND_CONFIGS"] = "0"
+      Rake::Task["canvas:compile_assets"].invoke
+    end
+  end
+
+  namespace :lint do
+    desc "lint controllers for bad render json calls."
+    task :render_json do
+      output = `script/render_json_lint`
+      exit_status = $?.exitstatus
+      puts output
+      if exit_status == 0
+        puts "lint:render_json test succeeded"
+      else
+        raise "lint:render_json test failed"
+      end
+    end
+  end
+
+  namespace :db do
+    desc "Shows pending db migrations."
+    task pending_migrations: :environment do
+      ActiveRecord::Migrator.new(
+        :up,
+        ActiveRecord::Base.migration_context.migrations,
+        ActiveRecord::Base.schema_migration,
+        ActiveRecord::Base.internal_metadata
+      ).pending_migrations.each do |pending_migration|
+        tags = pending_migration.tags
+        tags = " (#{tags.join(", ")})" unless tags.empty?
+        puts "  %4d %s%s" % [pending_migration.version, pending_migration.name, tags]
+      end
+    end
+
+    desc "Shows skipped db migrations."
+    task skipped_migrations: :environment do
+      ActiveRecord::Migrator.new(:up,
+                                 ActiveRecord::Base.migration_context.migrations,
+                                 ActiveRecord::Base.schema_migration,
+                                 ActiveRecord::Base.internal_metadata).skipped_migrations.each do |skipped_migration|
+        tags = skipped_migration.tags
+        tags = " (#{tags.join(", ")})" unless tags.empty?
+        puts "  %4d %s%s" % [skipped_migration.version, skipped_migration.name, tags]
+      end
+    end
+
+    namespace :migrate do
+      desc "Run all pending predeploy migrations"
+      # TODO: this is being replaced by outrigger
+      # rake db:migrate:tagged[predeploy].
+      # When all callsites are migrated, this task
+      # definition can be dropped.
+      task predeploy: [:environment, :load_config] do
+        migrations = ActiveRecord::Base.migration_context.migrations
+        migrations = migrations.select { |m| m.tags.include?(:predeploy) }
+        ActiveRecord::Migrator.new(:up,
+                                   migrations,
+                                   ActiveRecord::Base.schema_migration,
+                                   ActiveRecord::Base.internal_metadata)
+                              .migrate
+      end
+    end
+
+    namespace :test do
+      desc "Drop and regenerate the test db by running migrations"
+      task reset: [:environment, :load_config] do
+        raise "Run with RAILS_ENV=test" unless Rails.env.test?
+
+        config = ActiveRecord::Base.configurations.find_db_config("test")
+        queue = config.configuration_hash[:queue]
+        begin
+          ActiveRecord::Tasks::DatabaseTasks.drop(queue) if queue
+        rescue
+          # ignore
+        end
+        begin
+          ActiveRecord::Tasks::DatabaseTasks.drop(config)
+        rescue
+          # ignore
+        end
+        ActiveRecord::Base.connection_handler.clear_all_connections!
+        Shard.default(reload: true) # make sure we know that sharding isn't set up yet
+        ActiveRecord::Tasks::DatabaseTasks.create(queue) if queue
+        ActiveRecord::Tasks::DatabaseTasks.create(config)
+        ActiveRecord::Base.connection.schema_cache.clear!
+        ActiveRecord::Base.descendants.each(&:reset_column_information)
+        Rake::Task["db:migrate"].invoke
+      end
+    end
+  end
+
+  %w[db:pending_migrations db:skipped_migrations db:migrate:predeploy db:migrate:tagged].each do |task_name|
+    Switchman::Rake.shardify_task(task_name)
+  end
+
+end

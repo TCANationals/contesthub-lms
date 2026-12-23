@@ -1,0 +1,91 @@
+# Offline policy. ERROR blocks release; WARNING requires disposition.
+rules:
+  - id: rails-request-session-identity
+    languages: [ruby]
+    severity: ERROR
+    message: Bind the session to the verified principal, not a request parameter.
+    mode: taint
+    pattern-sources:
+      - pattern: params[$KEY]
+    pattern-sinks:
+      - pattern-either:
+          - pattern: session[:user_id] = $VALUE
+          - pattern: session[:pseudonym_id] = $VALUE
+          - pattern: session[:real_user_id] = $VALUE
+  - id: rails-skipped-authentication
+    languages: [ruby]
+    severity: WARNING
+    message: Review alternate authentication, authorization and CSRF checks on this route.
+    patterns:
+      - pattern: skip_before_action $FILTER, ...
+      - metavariable-regex:
+          metavariable: $FILTER
+          regex: '^:(require_user|require_context|require_site_admin|verify_authenticity_token|authenticate_user!)$'
+  - id: rails-request-injection
+    languages: [ruby]
+    severity: ERROR
+    message: Do not pass untrusted request data to SQL, shell, Ruby or raw HTML interpreters.
+    mode: taint
+    pattern-sources:
+      - pattern: params[$KEY]
+      - pattern: request.raw_post
+    pattern-sinks:
+      - pattern-either:
+          # GraphQL's schema.execute also accepts untrusted queries. SQL sinks
+          # take a statement, not a GraphQL variables/context keyword pair.
+          - patterns:
+              - pattern: $DB.execute($SQL, ...)
+              - pattern-not: '$DB.execute($SQL, variables: $VARS, context: $CTX)'
+          - pattern: $DB.exec_query($SQL, ...)
+          - pattern: $DB.select_all($SQL, ...)
+          - pattern: $MODEL.find_by_sql($SQL)
+          - pattern: eval($CODE, ...)
+          - pattern: system($CMD)
+          - pattern: $HTML.html_safe
+          - pattern: raw($HTML)
+    pattern-sanitizers:
+      - pattern: sanitize($HTML, ...)
+      - pattern: $DB.quote($VALUE)
+  - id: browser-token-disclosure
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Do not send credentials to an unrestricted postMessage target or persist them in localStorage.
+    pattern-either:
+      - pattern: '$WIN.postMessage({..., access_token: $TOKEN, ...}, "*")'
+      - pattern: '$WIN.postMessage({..., token: $TOKEN, ...}, "*")'
+      - pattern: localStorage.setItem("access_token", $TOKEN)
+      - pattern: localStorage.setItem("authToken", $TOKEN)
+  - id: browser-credential-transport
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Verify the server certificate before sending credentials.
+    pattern: '{..., rejectUnauthorized: false, ...}'
+  - id: browser-url-injection
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Treat URL and cross-window message data as untrusted; never interpret as HTML or code.
+    mode: taint
+    pattern-sources:
+      - pattern: location.search
+      - pattern: location.hash
+      - pattern: window.location.search
+      - pattern: window.location.hash
+      - pattern: document.URL
+      - pattern: event.data
+    pattern-sinks:
+      - pattern-either:
+          - pattern: $NODE.innerHTML = $HTML
+          - pattern: $NODE.outerHTML = $HTML
+          - pattern: $NODE.insertAdjacentHTML($POSITION, $HTML)
+          - pattern: document.write(...)
+          - pattern: eval($CODE)
+    pattern-sanitizers:
+      - pattern: DOMPurify.sanitize(...)
+  - id: python-migration-interpreter
+    languages: [python]
+    severity: WARNING
+    message: Review dynamic code execution and shell commands in migration and build utilities.
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: exec(...)
+      - pattern: subprocess.$METHOD(..., shell=True, ...)

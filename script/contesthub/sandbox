@@ -1,0 +1,17 @@
+# Source from Bash at the repository root. Only apply to the app container.
+sandbox=(--cap-drop ALL --security-opt no-new-privileges --security-opt seccomp=build/contesthub-seccomp.json)
+security_options=$(docker info --format '{{json .SecurityOptions}}')
+if [[ $security_options == *name=apparmor* ]]; then
+  sandbox+=(--security-opt apparmor=contesthub-renderer)
+fi
+
+check_sandbox() {
+  docker run --rm --pull=never --network none "${sandbox[@]}" "$1" bash -ec '
+    test "$(id -u)" != 0
+    grep -Eq "^CapEff:[[:space:]]+0+$" /proc/self/status
+    grep -Eq "^NoNewPrivs:[[:space:]]+1$" /proc/self/status
+    bwrap --unshare-all --die-with-parent --new-session --cap-drop ALL --clearenv \
+      --ro-bind /usr /usr --symlink usr/lib /lib --ro-bind-try /usr/lib64 /lib64 \
+      --dev /dev --tmpfs /tmp --remount-ro / -- /usr/bin/test ! -e /proc/self
+  '
+}

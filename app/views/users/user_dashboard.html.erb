@@ -1,0 +1,70 @@
+<%
+# Copyright (C) 2011 - present Instructure, Inc.
+#
+# This file is part of Canvas.
+#
+# Canvas is free software: you can redistribute it and/or modify it under
+# the terms of the GNU Affero General Public License as published by the Free
+# Software Foundation, version 3 of the License.
+#
+# Canvas is distributed in the hope that it will be useful, but WITHOUT ANY
+# WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR
+# A PARTICULAR PURPOSE. See the GNU Affero General Public License for more
+# details.
+#
+# You should have received a copy of the GNU Affero General Public License along
+# with this program. If not, see <http://www.gnu.org/licenses/>.
+%>
+
+<%
+  if k5_user?
+    dashboard_title = t('Home')
+  else
+    dashboard_title = t('Dashboard')
+  end
+%>
+
+<% provide :page_title do %><%= dashboard_title %><% end %>
+<% provide :right_side do %>
+  <% if !k5_user? %>
+    <div class="placeholder"></div>
+  <% end %>
+<% end %>
+
+<div id="dashboard" class="ic-dashboard-app">
+  <h1 class="screenreader-only"><%= dashboard_title %></h1>
+  <%= render :partial => 'shared/dashboard_invitation', :collection => @pending_invitations %>
+  <%= render :partial => 'shared/dashboard_messages' %>
+  <% if k5_user? %>
+    <div id="dashboard-app-container"></div>
+  <% else %>
+    <% if Account.site_admin.feature_enabled?(:instui_header) 
+      dashboard_header_container_props = {
+        startNewCourseVisible: show_user_create_course_button(@current_user) || (@current_user.alternate_account_for_course_creation && @domain_root_account.feature_enabled?(:create_course_subaccount_picker)),
+        viewGradesUrl: grades_path,
+      }
+    %>
+      <%if dashboard_header_container_props[:startNewCourseVisible] %>
+        <% if @domain_root_account.feature_enabled?(:create_course_subaccount_picker) %>
+          <div id="create_course_modal_container"></div>
+        <% else %>
+          <%= render :partial => 'shared/new_course_form' %>
+        <% end %>
+      <% end %>
+    <% end %>
+
+    <div id="dashboard_header_container" class="ic-Dashboard-header" data-props="<%=dashboard_header_container_props.to_json%>"></div>
+    <div
+      id="dashboard-activity"
+      class="ic-Dashboard-Activity"
+      style="display: <%= show_recent_activity? ? 'block' : 'none' %>"
+    >
+      <!-- this will be populated via xhr from UsersController::dashboard_stream_items when someone selects the stream-items dashboard option -->
+    </div>
+
+    <%= render :partial => 'shared/dashboard_card' %>
+  <% end %>
+  <% unless @content_only || Canvas.revision.blank? %>
+    <p class="clear"><small><%= render partial: "shared/footer_links" %></small></p>
+  <% end %>
+</div>

@@ -1,0 +1,73 @@
+/*
+ * Copyright (C) 2023 - present Instructure, Inc.
+ *
+ * This file is part of Canvas.
+ *
+ * Canvas is free software: you can redistribute it and/or modify it under
+ * the terms of the GNU Affero General Public License as published by the Free
+ * Software Foundation, version 3 of the License.
+ *
+ * Canvas is distributed in the hope that it will be useful, but WITHOUT ANY
+ * WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR
+ * A PARTICULAR PURPOSE. See the GNU Affero General Public License for more
+ * details.
+ *
+ * You should have received a copy of the GNU Affero General Public License along
+ * with this program. If not, see <http://www.gnu.org/licenses/>.
+ */
+
+/**
+ * Context modules environment data.
+ *
+ * From ContextModulesController::ModuleIndexHelper#load_modules
+ */
+export interface EnvContextModules {
+  course_id: string
+  CONTEXT_IS_AVAILABLE: boolean
+  PAGE_TITLE: string | null
+  CONTEXT_URL_ROOT: string
+  ALLOW_ASSIGN_TO_DIFFERENTIATION_TAGS: boolean
+  CONTENT_MIGRATIONS_EXPIRE_DAYS: number
+  CAN_MANAGE_DIFFERENTIATION_TAGS: boolean
+  FILES_CONTEXTS: Array<{asset_string: string}>
+  MODULE_FILE_DETAILS: Record<
+    string,
+    {
+      content_id: string
+      module_id: string
+    }
+  >
+  MODULE_FILE_PERMISSIONS: {
+    usage_rights_required: boolean
+    manage_files_edit: boolean
+  }
+  MODULES_PERMISSIONS:
+    | {
+        readAsAdmin: boolean
+        canAdd: boolean
+        canEdit: boolean
+        canDelete: boolean
+        canView: boolean
+        canViewUnpublished: boolean
+        canDirectShare: boolean
+        canManageSpeedGrader: boolean
+      }
+    | undefined
+
+  HAS_GRADING_PERIODS?: boolean
+  VALID_DATE_RANGE: {
+    start_at: {date: string; date_context: string}
+    end_at?: {date: string; date_context: string}
+  }
+  DEFAULT_DUE_TIME?: string
+  FEATURE_MODULES_PERF?: boolean
+  IS_STUDENT?: boolean
+  MODULE_FEATURES?: {
+    STUDENT_MODULE_SELECTION: boolean
+    TEACHER_MODULE_SELECTION: boolean
+    MODULES_ARE_PAGINATED?: boolean
+    PAGE_SIZE?: number
+    SEAMLESS_EXTERNAL_URL_REDIRECT?: boolean
+  }
+  CONTEXT_MODULES_HEADER_PROPS?: any
+}

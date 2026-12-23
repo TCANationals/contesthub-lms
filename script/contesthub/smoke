@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+# Usage: bash script/contesthub/smoke LOCAL_IMAGE [s3]
+# No host ports, checkout mounts, cloud credentials or shared application data.
+set -euo pipefail
+[[ $# == 1 || ( $# == 2 && $2 == s3 ) ]] || exit 2
+storage=${2:-local}
+image=$(docker image inspect --format '{{.Id}}' -- "$1")
+source script/contesthub/sandbox
+check_sandbox "$image"
+pg=postgres:16@sha256:63e83b5a3dc36a917dccb76fe1bd2ac51f1ec9c1deb47ff20d4f04233bf6eae9
+redis=redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+name=canvas-check-$(openssl rand -hex 10)
+trap 'docker rm -f "$name-web" "$name-worker" "$name-db" "$name-redis" "$name-objects" >/dev/null 2>&1 || :
+      docker volume rm "$name-config" "$name-auth" "$name-files" "$name-keys" >/dev/null 2>&1 || :
+      docker network rm "$name" >/dev/null 2>&1 || :' EXIT
+docker network create --internal "$name" >/dev/null
+docker volume create "$name-config" >/dev/null
+run=(docker run --pull=never --network "$name" --security-opt no-new-privileges)
+"${run[@]}" -d --name "$name-db" --network-alias postgres --tmpfs /var/lib/postgresql/data \
+  -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGRES_DB=canvas "$pg" >/dev/null
+"${run[@]}" -d --name "$name-redis" --network-alias redis --tmpfs /data "$redis" >/dev/null
+"${run[@]}" --rm -i -u root -v "$name-config:/config" -v "$name-auth:/auth" "$image" bash -eu -s "$storage" <<'SETUP'
+cd /config
+umask 077
+printf 'production:\n  encryption_key: "%s"\n  jwt_encryption_keys: ["%s"]\n' "$(openssl rand -hex 64)" "$(openssl rand -hex 32)" >security.yml
+printf 'production:\n  adapter: postgresql\n  host: postgres\n  database: canvas\n  username: postgres\n  encoding: utf8\n  prepared_statements: false\n' >database.yml
+printf 'production:\n  domain: canvas.test\n  ssl: true\n' >domain.yml
+printf 'production:\n  url: redis://redis\n' >redis.yml
+printf 'production:\n  workers:\n    - queue: canvas_queue\n' >delayed_jobs.yml
+if [[ $1 == s3 ]]; then
+  mkdir /auth/certs
+  openssl req -newkey rsa:2048 -nodes -x509 -days 1 -subj /CN=objects -addext subjectAltName=DNS:objects \
+    -keyout /auth/certs/private.key -out /auth/certs/public.crt 2>/dev/null
+  cp /auth/certs/public.crt objects.crt
+  openssl rand -hex 10 >/auth/user
+  openssl rand -hex 20 >/auth/password
+  printf 'production:\n  storage: s3\n' >file_store.yml
+  cat >amazon_s3.yml <<EOF
+production:
+  bucket_name: smoke-files
+  region: us-east-1
+  endpoint: https://objects:9000
+  force_path_style: true
+  ssl_ca_bundle: /run/canvas/objects.crt
+  access_key_id: "$(cat /auth/user)"
+  secret_access_key: "$(cat /auth/password)"
+EOF
+  chown docker:docker objects.crt
+  chown -R 65532:65532 /auth
+else
+  printf 'production:\n  storage: local\n  path_prefix: tmp/files\n' >file_store.yml
+fi
+printf 'production:\n  delivery_method: test\n  outgoing_address: admin@canvas.test\n' >outgoing_mail.yml
+chown docker:docker *.yml
+SETUP
+if [[ $storage == s3 ]]; then
+  "${run[@]}" -d --name "$name-objects" --network-alias objects --cap-drop ALL \
+    -v "$name-auth:/auth:ro" --tmpfs /data:rw,mode=1777 \
+    -e MINIO_ROOT_USER_FILE=/auth/user -e MINIO_ROOT_PASSWORD_FILE=/auth/password \
+    -e MINIO_BROWSER=off -e MINIO_API_CORS_ALLOW_ORIGIN=https://canvas.test \
+    chainguard/minio@sha256:bfa661bc333439608b9b8c84e97db9c9129345c03f200de971f75ab80f97f01b \
+    server --certs-dir /auth/certs /data >/dev/null
+fi
+app=(docker run --pull=never --network "$name" "${sandbox[@]}" -v "$name-config:/run/canvas:ro" -v "$name-keys:/var/lib/contesthub/keys")
+if [[ $storage == local ]]; then
+  # Background thumbnail jobs must be able to read web uploads.
+  app+=(-v "$name-files:/usr/src/app/tmp/files")
+fi
+timeout 45 docker exec "$name-db" bash -ec 'until pg_isready -h 127.0.0.1 -U postgres -d canvas -q; do sleep 1; done'
+"${app[@]}" --rm "$image" bash -ec '
+  test "$(id -u)" != 0
+  if command -v gcc || test -e /usr/include/linux/version.h; then
+    echo "Build toolchain found in the runtime image" >&2
+    exit 1
+  fi
+  export CANVAS_LMS_ADMIN_EMAIL=admin@canvas.test CANVAS_LMS_ADMIN_PASSWORD=$(openssl rand -hex 32) CANVAS_LMS_ACCOUNT_NAME=ContestHub
+  bundle exec rake db:initial_setup >/tmp/setup.log
+  bundle exec rails runner '\''
+    abort "Missing initial account or admin" unless Account.default.name == "ContestHub" && User.exists?
+    abort "Missing initial theme" unless BrandConfig.k12_config.present?
+    abort "Expected the shared Redis cache" unless Rails.cache.redis.equal?(Canvas.redis)
+    Rails.cache.write("cache_probe", "ok", expires_in: 30)
+    abort "Redis cache round trip failed" unless Rails.cache.read("cache_probe") == "ok"
+    Setting.set("signing_key_probe", CanvasSecurity::ServicesJwt::KeyStorage.present_key.fetch("kid"))
+    Setting.delay.set("contesthub_worker_probe", "completed")
+  '\''
+'
+"${app[@]}" -d --name "$name-worker" "$image" bundle exec script/delayed_job run >/dev/null
+"${app[@]}" -d --name "$name-web" "$image" >/dev/null
+timeout 120 docker exec "$name-web" bash -ec '
+  echo "Checking HTTP health"
+  request() { curl -fsS -H "Host: canvas.test" -H "X-Forwarded-Proto: https" "http://127.0.0.1:3000$1"; }
+  until request /health_check.json >/tmp/health.json 2>/dev/null; do sleep 1; done
+  ruby -rjson -e '\''report = JSON.parse(File.read("/tmp/health.json")); abort unless report.fetch("status") == "canvas ok" && report.fetch("revision") == File.read("VERSION").strip; puts report.fetch("asset_urls").fetch_values("common_css", "common_js", "revved_url")'\'' >/tmp/assets
+  echo "Checking production asset responses"
+  while IFS= read -r path; do
+    path=${path#https://canvas.test}
+    [[ $path == /* ]]
+    request "$path" >/tmp/asset && test -s /tmp/asset || exit 1
+  done </tmp/assets
+  echo "Checking login and source offer"
+  request /login/canvas >/tmp/login
+  grep -Fq "/contesthub-$(cat VERSION).tar.gz" /tmp/login
+  if grep -Eq "By Instructure|ic-Login-footer__logo-link|ic-app-footer" /tmp/login; then exit 1; fi
+'
+docker exec "$name-web" bundle exec rails runner 'abort "Signing keys not shared" unless CanvasSecurity::ServicesJwt::KeyStorage.present_key.fetch("kid") == Setting.get("signing_key_probe", nil)'
+echo "Checking background job delivery"
+timeout 90 docker exec "$name-db" bash -ec 'until [[ $(psql -U postgres -d canvas -Atc "SELECT count(*) FROM settings WHERE name = '\''contesthub_worker_probe'\'' AND value = '\''completed'\''") == 1 ]]; do sleep 1; done'
+echo 'Production schema, seeds, worker round trip, health, assets and login passed.'
+if [[ $storage == s3 ]]; then
+  for phase in upload verify; do
+    if [[ $phase == verify ]]; then
+      docker restart "$name-web" >/dev/null
+    fi
+    timeout 120 docker exec -i -e S3_CHECK="$phase" "$name-web" bundle exec rails runner - <script/contesthub/s3_check.rb
+  done
+  echo 'Private S3 upload, size limit, CORS, signed expiry and course copy after restart passed.'
+fi

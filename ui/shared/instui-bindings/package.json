@@ -1,0 +1,8 @@
+{
+  "name": "@canvas/instui-bindings",
+  "private": true,
+  "version": "1.0.0",
+  "main": "./index.ts",
+  "author": "neme",
+  "owner": "CFA"
+}

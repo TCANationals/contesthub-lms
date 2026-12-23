@@ -1,0 +1,91 @@
+<%
+  js_bundle :course_show_secondary
+  css_bundle :course_show_secondary
+%>
+
+<div id="course_show_secondary">
+  <% @can_manage = can_do(@context, @current_user, :manage) %>
+  <% if can_do(@context, @current_user, :manage_courses_publish) && (@context.unpublished? || @context.unpublishable?) %>
+    <div id="course_status">
+      <h3>
+        <%= t('headers.course_status', %{Course Status}) %>
+      </h3>
+      <div class="course_publish_button" id="course_publish_button"></div>
+    </div>
+  <% end %>
+
+  <% if can_do(@context, @current_user, :manage_course_content_add) %>
+  <a id="import_existing_content_btn" class="btn button-sidebar-wide" href="<%= context_url(@context, :context_content_migrations_url) %>">
+    <i class="icon-import"></i>
+    <%= t('links.import', %{Import Existing Content}) %>
+  </a>
+  <% end %>
+
+  <% if @can_manage || @course_home_view != 'feed' %>
+  <div class="course-options">
+    <% if can_do(@context, @current_user, *RoleOverride::GRANULAR_MANAGE_COURSE_CONTENT_PERMISSIONS) && !@context.elementary_homeroom_course? %>
+    <div id="choose_home_page"></div>
+    <div id="choose_home_page_not_modules"></div>
+    <% end %>
+
+    <% if @course_home_view != 'feed' && !@context.elementary_homeroom_course? %>
+    <a id="view_course_stream_btn" class="btn button-sidebar-wide" href="<%= context_url(@context, :context_url, :view => 'feed') %>">
+      <i class="icon-stats"></i>
+      <%= t('links.view_course_stream', %{View Course Stream}) %>
+    </a>
+    <% end %>
+
+    <% if @can_manage && !@domain_root_account.try(:feature_enabled?, :new_user_tutorial) && !@context.elementary_homeroom_course? %>
+    <script>
+      Object.assign(
+        ENV,
+        <%= raw StringifyIds.recursively_stringify_ids({
+          COURSE_WIZARD: {
+            just_saved: @context_just_saved,
+            checklist_states: {
+              import_step: !@context.attachments.active.exists?,
+              assignment_step: !@context.assignments.active.exists?,
+              add_student_step: !@context.students.exists?,
+              navigation_step: @context.tab_configuration.empty?,
+              home_page_step: true,
+              # The current wizard just always marks this as complete.
+              add_ta_step: !@context.tas.exists?,
+              publish_step: @context.workflow_state === 'available'
+            },
+            urls: {
+              content_import: context_url(@context, :context_content_migrations_url),
+              add_assignments: context_url(@context, :context_assignments_url, wizard: 1),
+              add_students: course_users_path(course_id: @context),
+              add_files: context_url(@context, :context_files_url, wizard: 1),
+              select_navigation: context_url(@context, :context_details_url),
+              add_tas: course_users_path(course_id: @context),
+              publish_course: course_path(@context)
+            },
+            permissions: {
+              can_change_course_publish_state: can_do(@context, @current_user, :manage_courses_publish)
+            }
+          }
+        }).to_json %>
+        )
+      </script>
+
+      <% js_bundle :course_wizard %>
+      <% css_bundle :course_wizard %>
+      <a id="course_setup_checklist_btn" href="#" class="btn button-sidebar-wide wizard_popup_link  <%= 'auto_open' if @context.created? || @context.claimed? %>">
+        <i class="icon-question"></i> <%= t('links.course_setup', %{Course Setup Checklist}) %>
+      </a>
+      <% end %>
+
+      <% if @accessibility_scan_enabled %>
+        <a id="course_check_accessibility_btn" href="<%= context_url(@context, :controller => :accessibility, :action => :index) %>"
+           class="btn button-sidebar-wide accessibility_link"
+        >
+          <i class="icon-a11y"></i> <%= t('links.course_check_accessibility', %{Check Accessibility}) %>
+        </a>
+      <% end %>
+    </div>
+    <% end %>
+
+    <%= render :partial => "/courses/group_list", :locals => {:group_list => @user_groups} %>
+    <%= nbsp unless @current_user %>
+  </div>

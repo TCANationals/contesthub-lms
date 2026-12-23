@@ -1,0 +1,57 @@
+<%
+# Copyright (C) 2011 - present Instructure, Inc.
+#
+# This file is part of Canvas.
+#
+# Canvas is free software: you can redistribute it and/or modify it under
+# the terms of the GNU Affero General Public License as published by the Free
+# Software Foundation, version 3 of the License.
+#
+# Canvas is distributed in the hope that it will be useful, but WITHOUT ANY
+# WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR
+# A PARTICULAR PURPOSE. See the GNU Affero General Public License for more
+# details.
+#
+# You should have received a copy of the GNU Affero General Public License along
+# with this program. If not, see <http://www.gnu.org/licenses/>.
+%>
+
+<% course ||= nil %>
+<% if !course || !course.deleted? %>
+
+<% teacher_names = course && (course.teacher_names || course.teachers.distinct.map(&:name)) %>
+<% student_count = course && (course.student_count || course.students.where("enrollments.type <> ?", "StudentViewEnrollment").count) %>
+
+<li class="course" id="course_<%= course ? course.id : "blank" %>" style="<%= hidden unless course %>">
+  <div class="course <%= 'unpublished' if course && course.read_attribute(:workflow_state) && (course.created? || course.claimed?) %>">
+    <div class="name ellipsis">
+      <a href="<%= course_path(course ? course.id : "{{ id }}") %>" class="name"><%= (course && course.name) || nbsp %></a>
+      <i class="icon-unpublished" title="<%= t(:course_unpublished_title, "This course hasn't been published yet") %>" style="<%= (course && course.read_attribute(:workflow_state) && (course.created? || course.claimed?) ? "" : "display: none;") %>"></i>
+    </div>
+    <% if course %>
+    <div class="details ellipsis">
+      <div>
+        <span style="padding-<%= direction('right') %>: 30px;">
+          <%= show_code_and_term_for(course) %>
+        </span>
+
+        <% if course.respond_to?(:sis_source_id) && course.sis_source_id %>
+          <%= before_label(t(:sis_id_label, "SIS ID")) %> <%= course.sis_source_id %>
+        <% end %>
+      </div>
+      <% teacher_names_new = teacher_names[0, 2] %>
+      <% teacher_names_new << t(:more_count, { :one => "1 more", :other => "%{count} more" }, :count => teacher_names.length - 2) if teacher_names.length > 2 %>
+      <span style="display: inline-block; min-width: 80px;"><%= t(:student_count, { :one => "1 Student", :other => "%{count} Students" }, :count => student_count || 0) %></span>
+      <%= before_label(t(:teachers_label, "Teachers")) %> <%= teacher_names.blank? ? t(:none, 'none') : teacher_names_new.to_sentence %>
+    </div>
+    <% end %>
+    <div class="info">
+      <span class="links">
+        <%= link_to t(:settings_link, "Settings"), course_settings_path(course ? course : "{{ id }}") %> |
+        <%= link_to t(:statistics_link, "Statistics"), course_statistics_path(course ? course : "{{ id }}") %> |
+        <%= link_to t(:homepage_link, "Homepage"), course_path(course ? course : "{{ id }}") %>
+      </span>
+    </div>
+  </div>
+</li>
+<% end %>

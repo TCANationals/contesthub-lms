@@ -1,0 +1,131 @@
+<%
+# Copyright (C) 2011 - present Instructure, Inc.
+#
+# This file is part of Canvas.
+#
+# Canvas is free software: you can redistribute it and/or modify it under
+# the terms of the GNU Affero General Public License as published by the Free
+# Software Foundation, version 3 of the License.
+#
+# Canvas is distributed in the hope that it will be useful, but WITHOUT ANY
+# WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR
+# A PARTICULAR PURPOSE. See the GNU Affero General Public License for more
+# details.
+#
+# You should have received a copy of the GNU Affero General Public License along
+# with this program. If not, see <http://www.gnu.org/licenses/>.
+%>
+<% provide :page_title do %><%= join_title context_user_name(@context, @user), @context.name %><% end %>
+
+<% provide :right_side do %>
+  <div id="right_nav">
+    <% if can_do(@membership, @current_user, :read_grades) && @membership.is_a?(StudentEnrollment) %>
+      <a class="btn button-sidebar-wide" href="<%= context_url(@context, :controller => :gradebooks, :action => :grade_summary, :id => @user.id) %>">
+        <i class="icon-check-plus" aria-hidden="true"></i>
+        <%= t "Student Grades" %>
+      </a>
+    <% end %>
+    <% if @context.is_a?(Course)%>
+      <% if @context.user_is_instructor?(@user) && can_do(@user, @current_user, :read_reports) && can_do(@context, @current_user, :view_all_grades) %>
+        <a href="<%= user_course_teacher_activity_url(@user, @context) %>" class="btn button-sidebar-wide">
+          <i class="icon-chat" aria-hidden="true"></i>
+          <%= t 'Student Interactions Report' %>
+        </a>
+      <% elsif @context.user_has_been_student?(@user) && @context.user_is_instructor?(@current_user) && can_do(@context, @current_user, :read_reports) && can_do(@context, @current_user, :view_all_grades) %>
+        <a href="<%= user_student_teacher_activity_url(@current_user, @user) %>" class="btn button-sidebar-wide">
+          <i class="icon-chat" aria-hidden="true"></i>
+          <%= t 'Interactions Report' %>
+        </a>
+      <% end %>
+    <% end %>
+    <% if can_do(@context, @current_user, :read_reports) %>
+      <a href="<%= context_url(@context, :context_user_usage_url, @user) %>" class="btn button-sidebar-wide">
+        <i class="icon-clock" aria-hidden="true"></i>
+        <%= t "Access Report" %>
+      </a>
+    <% end %>
+    <% if @user.grants_right?(@current_user, :view_statistics) %>
+      <a href="<%= user_path(@user.id) %>" class="btn button-sidebar-wide">
+        <i class="icon-user" aria-hidden="true"></i>
+        <%= t('links.user_account_details', %{User Account Details}) %>
+      </a>
+    <% end %>
+  </div>
+<% end %>
+
+<%= render :partial => 'shared/profile_main', :locals => { :is_roster_user_page => true }%>
+
+<% can_manage_students = can_do(@context, @current_user, :manage_students) %>
+<% can_manage_admins = can_do(@context, @current_user, :allow_course_admin_actions) %>
+
+<% if !@context.is_a?(Group) && (can_manage_students || can_manage_admins) %>
+<div class="more_user_information">
+  <% if @context.is_a?(Course) %>
+    <fieldset>
+      <legend>
+        <h4 class="profileHeader">
+          <%= t('legends.memberships', %{Membership(s)}) %>
+        </h4>
+      </legend>
+      <table class="ic-Table--condensed">
+        <% @enrollments.sort_by(&:id).each do |enrollment| %>
+          <tr class="enrollment">
+            <td scope="row" style="width: 30%;">
+              <%= enrollment.try_rescue(:course_section).try_rescue(:display_name) || enrollment.short_name %>
+            </td>
+            <td style="width: 50%;">
+              <%= t 'enrolled_as', "Enrolled as: %{enrollment_type}", :enrollment_type => enrollment.readable_role_name %>
+              <% if enrollment.rejected? %>
+                (<%= t('invitation_declined', 'Invitation Declined') %>)
+              <% end %>
+              <br />
+              <%= t "Created %{created}", created: datetime_string(enrollment.created_at) %>
+              <div class="completed_at_holder" style="<%= hidden unless enrollment.completed? %>">
+                <%= t 'completed_enrollment', "Completed *%{completed_at}*", :completed_at => datetime_string(enrollment.completed_at), :wrapper => '<span class="completed_at">\1</span>' %>
+              </div>
+            </td>
+            <td style="width: 70px;">
+            <% if enrollment.admin? ? (can_manage_admins && enrollment.user_id != @current_user.id) : can_manage_students %>
+              <% unless @context.completed? %>
+                <div class="conclude_enrollment_link_holder" style="<%= hidden if enrollment.completed? %>">
+                  <a class="conclude_enrollment_link" href="<%= context_url(@context, :controller => :courses, :action => :conclude_user, :id => enrollment.id) %>"><%= t('links.conclude_enrollment', %{Conclude}) %></a>
+                </div>
+                <div class="unconclude_enrollment_link_holder" style="<%= hidden unless enrollment.explicitly_completed? || enrollment.inactive? %>">
+                  <a class="unconclude_enrollment_link" href="<%= context_url(@context, :controller => :courses, :action => :unconclude_user, :id => enrollment.id) %>"><%= t('links.restore_enrollment', %{Restore}) %></a>
+                </div>
+              <% end %>
+            </td>
+            <td style="width: 70px;">
+              <div>
+                  <a class="delete_enrollment_link" href="<%= context_url(@context, :context_unenroll_url, enrollment.id) %>"><%= t('links.delete_enrollment', %{Delete}) %></a>
+              </div>
+            </td>
+            <% end %>
+          </tr>
+        <% end %>
+        <% if @context.is_a?(Course) && can_do(@context, @current_user, :allow_course_admin_actions) %>
+          <tr id="priveleges">
+            <td scope="row">
+              <%= before_label('user_privileges', %{Privileges}) %>
+            </td>
+            <td colspan="2">
+              <div class="elevate_enrollment_link_holder" style="<%= hidden if @enrollments.any?{|e| !e.limit_privileges_to_course_section } %>">
+                <%= t('user_only_view_section', %{this user can only view students in their assigned course section(s)}) %><br/>
+                <a href="<%= context_url(@context, :context_limit_user_grading_url, @user.id) %>" class="elevate_enrollment_link"><%= t('links.user_view_all_sections', %{let this user see all course users}) %></a>
+              </div>
+              <div class="restrict_enrollment_link_holder" style="<%= hidden unless @enrollments.any?{|e| !e.limit_privileges_to_course_section } %>">
+                <%= t('user_view_all_sections', %{this user can view students in any course section}) %><br/>
+                <a href="<%= context_url(@context, :context_limit_user_grading_url, @user.id) %>" class="restrict_enrollment_link"><%= t('links.user_only_view_section', %{limit this user to only see fellow section users}) %></a>
+              </div>
+            </td>
+          </tr>
+        <% end %>
+      </table>
+      <% if @context.is_a?(Course) && can_do(@context, @current_user, :allow_course_admin_actions) %>
+        <div id="student_last_attended__component"></div>
+      <% end %>
+    </fieldset>
+  <% end %>
+  <%= render :partial => 'users/logins' %>
+</div>
+<% end %>

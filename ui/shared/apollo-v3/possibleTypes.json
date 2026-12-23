@@ -1,0 +1,155 @@
+{
+  "AssetString": [
+    "Course",
+    "Enrollment",
+    "Group"
+  ],
+  "AssignedDates": [
+    "Assignment",
+    "Quiz"
+  ],
+  "AssignmentOverrideSet": [
+    "AdhocStudents",
+    "Course",
+    "Group",
+    "Section"
+  ],
+  "AssignmentsConnectionInterface": [
+    "AssignmentGroup",
+    "Course"
+  ],
+  "FilesConnectionInterface": [
+    "Course"
+  ],
+  "LegacyIDInterface": [
+    "Account",
+    "Assignment",
+    "AssignmentGroup",
+    "CommentBankItem",
+    "Course",
+    "CustomGradeStatus",
+    "ExternalUrl",
+    "File",
+    "Folder",
+    "GradingPeriod",
+    "GradingPeriodGroup",
+    "Group",
+    "GroupMembership",
+    "GroupSet",
+    "InternalSetting",
+    "MediaTrack",
+    "Module",
+    "ModuleItem",
+    "ModuleProgression",
+    "Page",
+    "PostPolicy",
+    "Progress",
+    "Quiz",
+    "QuizSubmission",
+    "Rubric",
+    "RubricAssessment",
+    "RubricAssociation",
+    "RubricCriterion",
+    "RubricRating",
+    "ScheduledPost",
+    "Section",
+    "StandardGradeStatus",
+    "Submission",
+    "SubmissionComment",
+    "SubmissionDraft",
+    "Term",
+    "UsageRights",
+    "User"
+  ],
+  "Lockable": [
+    "Assignment",
+    "Module",
+    "Page",
+    "Quiz"
+  ],
+  "ModuleItemInterface": [
+    "Assignment",
+    "ExternalUrl",
+    "File",
+    "Page",
+    "Quiz",
+    "SubHeader"
+  ],
+  "Node": [
+    "Account",
+    "Assignment",
+    "AssignmentGroup",
+    "CommentBankItem",
+    "Course",
+    "CustomGradeStatus",
+    "Enrollment",
+    "File",
+    "Folder",
+    "GradingPeriod",
+    "GradingPeriodGroup",
+    "GradingStandard",
+    "Group",
+    "GroupSet",
+    "InternalSetting",
+    "MediaObject",
+    "Module",
+    "ModuleItem",
+    "ModuleProgression",
+    "Page",
+    "PostPolicy",
+    "Progress",
+    "Quiz",
+    "Rubric",
+    "Section",
+    "StandardGradeStatus",
+    "Submission",
+    "Term",
+    "UsageRights",
+    "User"
+  ],
+  "PagesConnectionInterface": [
+    "Course"
+  ],
+  "ProgressContext": [
+    "Assignment",
+    "Course",
+    "File",
+    "GroupSet",
+    "User"
+  ],
+  "QuizzesConnectionInterface": [
+    "Course"
+  ],
+  "SubmissionInterface": [
+    "Submission",
+    "SubmissionHistory"
+  ],
+  "Timestamped": [
+    "Assignment",
+    "AssignmentGroup",
+    "AssignmentOverride",
+    "CommentBankItem",
+    "Course",
+    "Enrollment",
+    "ExternalUrl",
+    "File",
+    "Folder",
+    "GradingPeriod",
+    "GradingPeriodGroup",
+    "Group",
+    "GroupMembership",
+    "InternalSetting",
+    "Module",
+    "ModuleItem",
+    "ModuleProgression",
+    "Page",
+    "Progress",
+    "Quiz",
+    "QuizSubmission",
+    "Section",
+    "Submission",
+    "SubmissionComment",
+    "SubmissionHistory",
+    "User"
+  ]
+}

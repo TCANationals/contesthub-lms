@@ -1,0 +1,11 @@
+test:
+  adapter: postgresql
+  host: postgres
+  database: canvas_test
+  username: postgres
+  password: "<%= ENV.fetch('POSTGRES_PASSWORD') %>"
+  encoding: utf8
+  prepared_statements: false
+  use_qualified_names: true
+  shard_name: public
+  schema_search_path: "''"

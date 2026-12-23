@@ -1,0 +1,18 @@
+#!/bin/sh
+# Run at the repository root in a fresh Linux builder.
+set -eu
+export BUNDLE_FROZEN=true
+ruby script/contesthub/ruby_supply.rb prepare "${1:-vendor/contesthub/ruby}"
+
+manager=$(awk '/^BUNDLED WITH/ {getline; sub(/\r$/, ""); print $1}' Gemfile.lock)
+case "$manager" in ''|*[!0-9.]*) exit 1 ;; esac
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+bootstrap="$work/bundler-$manager.gem"
+curl -q --proto '=https' --fail --silent --show-error --max-time 120 \
+  --output "$bootstrap" "https://rubygems.org/gems/bundler-$manager.gem"
+printf '%s  %s\n' 1decaf9e2e1acb91b6586a2925c8f3f6da2334a82731a62ff2ded1b83c283871 "$bootstrap" | sha256sum --strict --check --quiet
+gem install --local --no-document "$bootstrap"
+
+bundle "_${manager}_" install --no-cache
+bundle "_${manager}_" exec ruby -rrails -rpg -rnokogiri -e 'puts "Canvas runtime: Rails #{Rails.version}, PostgreSQL client #{PG.library_version}, Nokogiri #{Nokogiri::VERSION}"'

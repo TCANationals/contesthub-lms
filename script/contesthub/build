@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Usage: bash script/contesthub/build LOCAL_IMAGE_TAG [COMMIT]
+# Build only tracked inputs. Never include an operator's config, credentials,
+# working-tree dependencies or local contest exports in the build context.
+set -euo pipefail
+[[ $# == 1 || $# == 2 ]] || exit 2
+cd "$(git rev-parse --show-toplevel)"
+revision=$(git rev-parse --verify --end-of-options "${2:-HEAD}^{commit}")
+out=${CONTESTHUB_RELEASE_DIR:?Supply an artifact directory outside the checkout}
+base=${CONTESTHUB_RUBY_BASE:?Supply the prebuilt base image ID as sha256:...}
+[[ $base =~ ^sha256:[a-f0-9]{64}$ ]]
+[[ $(docker image inspect --format '{{.Id}}' "$base") == "$base" ]]
+node=$(git show "$revision:build/contesthub.Dockerfile" | awk '$1 == "FROM" && $2 ~ /^node:/ {print $2}')
+docker image inspect "$node" >/dev/null
+# Each installer checks the committed Instructure archives and verifies the
+# other locked downloads before use.
+# BuildKit resolves local images by tag. Bind the tag to the verified ID.
+local_base=contesthub-ruby-base:${base#sha256:}
+docker image tag "$base" "$local_base"
+git -c core.autocrlf=false archive --format=tar "$revision" | docker build --pull=false --no-cache \
+  --build-arg "RUBY_BASE=$local_base" --build-arg "REVISION=$revision" \
+  --label "org.opencontainers.image.revision=$revision" \
+  --label "org.opencontainers.image.base.digest=$base" -t "$1" -f build/contesthub.Dockerfile -
+# Serve beside the application, not in its writable attachment store.
+mkdir -p -- "$out"
+archive=$(mktemp "$out/.source-XXXXXXXX")
+trap 'rm -f -- "$archive"' EXIT
+git -c core.autocrlf=false archive --prefix="contesthub-$revision/" "$revision" | gzip -n > "$archive"
+mv -f -- "$archive" "$out/contesthub-$revision.tar.gz"

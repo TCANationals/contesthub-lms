@@ -1,0 +1,253 @@
+#!/usr/bin/python3 -I
+"""From repository root: python3 -I script/contesthub/scan {source | dependencies | image LOCAL_IMAGE}.
+
+Linux, Git and Docker. Redirect stdout outside the checkout for redacted JSONL.
+Exit 1 on blocking findings, 2 on incomplete coverage or scanner errors.
+"""
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+
+TRIVY = 'aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36'  # 0.77.0
+GITLEAKS = 'zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f'  # v8.30.1
+SEMGREP = 'semgrep/semgrep@sha256:2408c330d17e5454690bb878ecbe48161ca20dca131c763128f0dc4b01e27d40'  # 1.189.0
+
+
+def emit(**record):
+    # No excerpts, messages, environment, raw reports or scanner logs in CI.
+    print(json.dumps(record).replace('#', r'\u0023'), flush=True)
+
+
+class Incomplete(Exception):
+    pass
+
+
+def require(condition, reason):
+    if not condition:
+        raise Incomplete(reason)
+
+
+def run(*args):
+    return subprocess.run(args, capture_output=True, check=True)
+
+
+def docker(image, *args, mounts=(), cache=None, refresh=False, cwd='/tmp'):
+    options = ['docker', 'run', '--rm', '--cap-drop=ALL', '--security-opt=no-new-privileges',
+               '--user', f'{os.getuid()}:{os.getgid()}', '--env', 'HOME=/tmp', '--workdir', cwd]
+    if not refresh:
+        options.extend(['--network', 'none'])
+    if cache:
+        options.extend(['--volume', f'{cache}:/cache'])
+    for path, dest in mounts:
+        options.extend(['--volume', f'{path}:{dest}:ro'])
+    return run(*options, image, *args)
+
+
+def report_secrets(mode, source, leaks, scanned):
+    # Each review is single-use per occurrence. Git commits bind the full
+    # historical content; working tree findings need a whole-file SHA-256.
+    reviews = json.loads(Path(__file__).with_name('secret-reviews.json').read_bytes())[mode]
+    approved = {}
+    for reason, entries in reviews.items():
+        for revision, path, rule, lines in entries:
+            require(reason.strip() and re.fullmatch('[0-9a-f]{64}' if mode == 'dir' else '[0-9a-f]{40}', revision),
+                    'invalid secret review')
+            for line in lines:
+                approved.setdefault((revision, path, rule, line), []).append(reason)
+
+    digests = {}
+    blocked = 0
+    for leak in leaks:
+        rule, path, line = leak['RuleID'], leak['File'], leak['StartLine']
+        commit = leak.get('Commit')
+        revision = commit
+        if mode == 'dir':
+            if path not in digests:
+                file = source / Path(path).relative_to('/input')
+                require(file.resolve() == file and file.is_file(), 'invalid scanned source path')
+                with file.open('rb') as stream:
+                    digests[path] = hashlib.file_digest(stream, 'sha256').hexdigest()
+            revision = digests[path]
+        reasons = approved.get((revision, path, rule, line))
+        blocked += not reasons
+        emit(scan=mode, rule=rule, path=path, line=line, commit=commit,
+             review=reasons.pop() if reasons else 'blocking')
+    emit(scan=mode, bytes=scanned, secrets=blocked, reviewed=len(leaks) - blocked)
+    return bool(blocked)
+
+
+def secrets(mode, mounts, revisions=None):
+    opts = [f'--log-opts=--full-history --diff-merges=first-parent {revisions}'] if revisions else []
+    result = docker(GITLEAKS, mode, '/input', *opts, '--redact=100', '--no-banner', '--no-color',
+                    '--ignore-gitleaks-allow', '--report-format=json', '--report-path=-',
+                    '--exit-code=0', mounts=mounts)
+    # Gitleaks can return success even when its git subprocess failed.
+    require(b' ERR ' not in result.stderr, 'secret scanner reported an error')
+    match = re.search(rb'scanned ~([0-9]+) bytes', result.stderr)
+    require(match, 'missing scan coverage')
+    if not int(match[1]):
+        # A deletion-only PR can have no new text to scan.
+        require(revisions and '..' in revisions, 'no bytes scanned')
+        stats = run('git', 'log', '--format=', '--numstat', '--diff-merges=first-parent', revisions).stdout
+        require(not re.search(rb'^[1-9][0-9]*\t', stats, re.M), 'no bytes scanned')
+    leaks = json.loads(result.stdout)
+    require(isinstance(leaks, list), 'missing secret report')
+    return report_secrets(mode, mounts[0][0], leaks, int(match[1]))
+
+
+def history(tmp, commit, base):
+    require(run('git', 'rev-parse', '--is-shallow-repository').stdout.strip() == b'false',
+            'full history required; fetch unshallow')
+    if base is not None:
+        require(re.fullmatch('[0-9a-f]{40}', base), 'expected a full base commit SHA')
+        run('git', 'merge-base', '--is-ancestor', base, commit)
+    # Expose only HEAD ancestry to Git log, never local credentials, hooks or config.
+    repo = tmp / 'history'
+    run('git', 'init', '--bare', '--template=', repo)
+    (repo / 'HEAD').write_text(commit + '\n')
+    objects = Path(run('git', 'rev-parse', '--git-path', 'objects').stdout.decode().strip()).resolve()
+    revisions = f'{base}..{commit}' if base else commit
+    return secrets('git', [(repo, '/input'), (objects, '/input/objects')], revisions)
+
+
+def static(source):
+    # Replace Semgrep's built-in exclusions (including tests and vendor) with an empty policy.
+    (source / '.semgrepignore').touch(exist_ok=False)
+    result = docker(SEMGREP, 'semgrep', 'scan', '--config=script/contesthub/semgrep.yml',
+                    '--json', '--metrics=off', '--disable-version-check', '--disable-nosem',
+                    '--no-git-ignore', '--max-target-bytes=0', '.', cwd='/src', mounts=[(source, '/src')])
+    report = json.loads(result.stdout)
+    paths = report['paths']['scanned']
+    ruby = sum(path.endswith('.rb') for path in paths)
+    js = sum(path.endswith(('.js', '.jsx', '.ts', '.tsx')) for path in paths)
+    blocked = False
+    for item in report['results']:
+        severity = item['extra']['severity']
+        emit(scan='semgrep', rule=item['check_id'], path=item['path'], line=item['start']['line'],
+             severity=severity)
+        blocked |= severity in ('ERROR', 'CRITICAL', 'HIGH')
+    for error in report['errors']:
+        emit(scan='semgrep', code=error['code'], path=error.get('path'))
+    emit(scan='semgrep', ruby=ruby, javascript=js, errors=len(report['errors']))
+    require(ruby and js and not report['errors'], 'incomplete static analysis')
+    return blocked
+
+
+def database(cache, include_java=False):
+    # Networked downloads have no checkout or production image mount.
+    cache.mkdir()
+    databases = ('db', 'java-db') if include_java else ('db',)
+    for name in databases:
+        docker(TRIVY, 'image', f'--download-{name}-only', '--cache-dir=/cache', '--disable-telemetry',
+               '--skip-version-check', '--no-progress', cache=cache, refresh=True)
+        metadata = json.loads((cache / name / 'metadata.json').read_bytes())
+        emit(scan=f'trivy-{name}', updated=metadata['UpdatedAt'])
+    return False
+
+
+def vulnerabilities(cache, mode, target):
+    flags = {'fs': ['--include-dev-deps', '--scanners=vuln', '/input'],
+             'image': ['--scanners=vuln,secret', '--timeout=22m', '--input=/input']}
+    result = docker(TRIVY, mode, '--disable-telemetry', '--skip-version-check', '--offline-scan',
+                    '--cache-dir=/cache', '--skip-db-update', '--skip-java-db-update', '--format=json',
+                    '--list-all-pkgs', *flags[mode], cache=cache, mounts=[(target, '/input')])
+    packages = set()
+    locks = set()
+    classes = set()
+    blocked = False
+    for entry in json.loads(result.stdout)['Results']:
+        if entry.get('Packages'):
+            classes.add(entry['Class'])
+            locks.add(entry['Target'].removeprefix('/input/'))
+            packages.update((pkg['Name'], pkg['Version']) for pkg in entry['Packages'])
+        for vuln in entry.get('Vulnerabilities', []):
+            emit(scan=mode, id=vuln['VulnerabilityID'], severity=vuln['Severity'],
+                 package=vuln['PkgName'], version=vuln['InstalledVersion'], fixed=vuln.get('FixedVersion'))
+            blocked |= vuln['Severity'] in ('CRITICAL', 'HIGH')
+        for secret in entry.get('Secrets', []):
+            emit(scan=mode, rule=secret['RuleID'], path=entry['Target'], line=secret['StartLine'])
+            blocked = True
+    emit(scan=mode, input=target.name, packages=len(packages))
+    require(packages, 'no packages scanned')
+    if mode == 'image':
+        require({'os-pkgs', 'lang-pkgs'} <= classes, 'missing OS or language packages')
+    else:
+        require({'Gemfile.lock', 'yarn.lock'} <= locks, 'missing root lockfile coverage')
+    return blocked
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    modes = parser.add_subparsers(dest='mode', required=True)
+    scope = modes.add_parser('source').add_mutually_exclusive_group()
+    scope.add_argument('--base', help='scan secrets in commits since this PR base instead of the full tree')
+    scope.add_argument('--history', action='store_true', help='also audit all historical commits')
+    modes.add_parser('dependencies')
+    modes.add_parser('image').add_argument('local_image')
+    args = parser.parse_args()
+    status = 0
+
+    def check(label, operation, *params):
+        nonlocal status
+        try:
+            if operation(*params):
+                status = max(status, 1)
+            return True
+        except Incomplete as exc:
+            emit(scan=label, error=str(exc))
+        except subprocess.CalledProcessError as exc:
+            emit(scan=label, error='command failed', command=exc.cmd[0], exit=exc.returncode)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+            emit(scan=label, error=type(exc).__name__)
+        status = 2
+        return False
+
+    with tempfile.TemporaryDirectory() as directory:
+        tmp = Path(directory)
+        cache = tmp / 'cache'
+        emit(mode=args.mode, trivy=TRIVY)
+        if args.mode == 'image':
+            # Resolve once; never run the image, pull a target, or mount the Docker socket.
+            image = run('docker', 'image', 'inspect', '--format={{.Id}}', '--', args.local_image).stdout.decode().strip()
+            require(re.fullmatch('sha256:[0-9a-f]{64}', image), 'expected one local image')
+            emit(image=image)
+            archive = tmp / 'image.tar'
+            run('docker', 'image', 'save', '--output', archive, image)
+            if check('trivy-db', database, cache, True):
+                check('image', vulnerabilities, cache, 'image', archive)
+        else:
+            require(not run('git', 'rev-parse', '--show-prefix').stdout.strip(), 'run from checkout root')
+            require(not run('git', 'status', '--porcelain', '--untracked-files=no').stdout, 'dirty tracked files')
+            commit = run('git', 'rev-parse', 'HEAD').stdout.decode().strip()
+            emit(commit=commit)
+            source = tmp / 'source'
+            run('git', 'checkout-index', '--all', f'--prefix={source}/')
+            if args.mode == 'source':
+                emit(semgrep=SEMGREP, gitleaks=GITLEAKS, base=args.base)
+                require(not any(os.path.lexists(source / path) for path in ('.gitleaks.toml', '.gitleaksignore')),
+                        'local secret scan overrides are not permitted')
+                if args.base is None:
+                    check('dir', secrets, 'dir', [(source, '/input')])
+                if args.base is not None or args.history:
+                    check('git', history, tmp, commit, args.base)
+                check('semgrep', static, source)
+            if check('trivy-db', database, cache):
+                check('fs', vulnerabilities, cache, 'fs', source)
+    emit(exit=status)
+    return status
+
+
+if __name__ == '__main__':
+    try:
+        raise SystemExit(main())
+    except Incomplete as error:
+        emit(error=str(error))
+    except (subprocess.CalledProcessError, OSError) as error:
+        emit(error=type(error).__name__, stage='prepare local input')
+    raise SystemExit(2)

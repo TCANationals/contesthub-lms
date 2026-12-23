@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="<%= I18n.locale %>" dir="<%= I18n.rtl? ? "rtl" : "ltr" %>">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'nonce-<%= @script_nonce %>'; form-action 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= t("Document preview") %></title>
+  <style>
+    body { margin: 0; font: 1rem/1.5 system-ui, sans-serif; color: #273540; background: #eee; }
+    nav, form, section, details { padding: .6rem; background: white; }
+    nav, form { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+    nav { border-bottom: 1px solid #aaa; }
+    a { color: #075b9e; }
+    button, textarea, input { font: inherit; }
+    button { cursor: pointer; }
+    textarea { width: 100%; max-width: 40rem; }
+    figure { position: relative; margin: .5rem auto; max-width: 100%; width: fit-content; }
+    img { display: block; max-width: 100%; }
+    .pin { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; min-width: 1.6rem; text-align: center; background: #ffdb60; color: #111; border: 1px solid; }
+    li, pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+    li:target { background: #fff4cc; }
+    li form { display: inline; }
+  </style>
+</head>
+<body>
+  <nav aria-label="<%= t('Document pages') %>">
+    <%= link_to t('Download original'), private_document_path(@attachment, **@navigation.merge(download: 1)), download: true %>
+    <% if @page %>
+      <% if @number > 1 %>
+        <%= link_to t('Previous'), private_document_path(@attachment, **@navigation.merge(page: @number - 1)) %>
+      <% end %>
+      <%= t('Page %{number} of %{total}', number: @number, total: @page.count) %>
+      <% if @number < @page.count %>
+        <%= link_to t('Next'), private_document_path(@attachment, **@navigation.merge(page: @number + 1)) %>
+      <% end %>
+    <% end %>
+  </nav>
+  <% if @page %>
+    <figure>
+      <img id="page" alt="<%= t('Document page %{number}', number: @number) %>" src="data:<%= @page.mime_type %>;base64,<%= @page.image %>">
+      <% @annotations.each_with_index do |note, index| %>
+        <a class="pin" style="left:<%= note.x %>%;top:<%= note.y %>%" href="#note-<%= index %>" title="<%= note.body %>"><%= index + 1 %></a>
+      <% end %>
+      <% if @writable %><span class="pin" hidden id="cursor">+</span><% end %>
+    </figure>
+    <% if @writable %>
+      <%= form_tag private_document_path(@attachment, **@navigation), method: :post do %>
+        <span><%= t('Click the page or enter a position to add a note.') %></span>
+        <label><%= t('From left (%)') %> <input type="number" name="annotation[x]" id="x" min="0" max="100" value="50" required></label>
+        <label><%= t('From top (%)') %> <input type="number" name="annotation[y]" id="y" min="0" max="100" value="50" required></label>
+        <textarea id="body" name="annotation[body]" aria-label="<%= t('Annotation') %>" maxlength="4000" required></textarea>
+        <button type="submit"><%= t('Save annotation') %></button>
+      <% end %>
+      <script nonce="<%= @script_nonce %>">
+        const x = document.getElementById('x'), y = document.getElementById('y')
+        const cursor = document.getElementById('cursor')
+        function movePin() {
+          if (!x.validity.valid || !y.validity.valid) return
+          cursor.hidden = false
+          cursor.style.left = x.value + '%'
+          cursor.style.top = y.value + '%'
+        }
+        x.addEventListener('input', movePin)
+        y.addEventListener('input', movePin)
+        document.getElementById('page').addEventListener('click', event => {
+          const rect = event.currentTarget.getBoundingClientRect()
+          x.value = Math.round(100 * (event.clientX - rect.left) / rect.width)
+          y.value = Math.round(100 * (event.clientY - rect.top) / rect.height)
+          movePin()
+          document.getElementById('body').focus()
+        })
+      </script>
+    <% end %>
+  <% else %>
+    <p><%= t('Preview unavailable. Download the original file to open it.') %></p>
+  <% end %>
+  <% if @annotations.any? %>
+    <section>
+      <h2><%= t('Annotations') %></h2>
+      <ol>
+        <% @annotations.each_with_index do |note, index| %>
+          <% mine = note.user_id == @current_user.id %>
+          <li id="note-<%= index %>"><strong><%= if mine
+                                                    t('You')
+                                                  elsif note.user_id == @submission.user_id
+                                                    t('Student')
+                                                  elsif @judge
+                                                    note.user.short_name
+                                                  else
+                                                    t('Judge')
+                                                  end %></strong> (<%= note.x %>%, <%= note.y %>%): <%= note.body %><% if mine && @writable %><%= button_to t('Remove'), "/private_documents/#{@attachment.id}/annotations/#{note.id}?#{@navigation.to_query}", method: :delete %><% end %></li>
+        <% end %>
+      </ol>
+    </section>
+  <% end %>
+  <% if @page&.text.present? %>
+    <details><summary><%= t('Page text') %></summary><pre><%= @page.text %></pre></details>
+  <% end %>
+</body>
+</html>

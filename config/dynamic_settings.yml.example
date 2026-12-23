@@ -1,0 +1,89 @@
+# Copy to config/dynamic_settings.yml and configure each Rails environment.
+# DynamicSettings.find reads from config/canvas unless a tree or service is specified.
+development:
+  # tree
+  config:
+    # service
+    canvas:
+      lti:
+        # Used by ContextExternalTool#internal_service? to determine if
+        # an Instructure-owned tool is launching to an Instructure-owned URL.
+        # For OSS users: If you have a use case for marking your own tools as
+        # "internal services", then replace this with your tool launch domains,
+        # but this should rarely (if ever) be needed and can be safely ignored.
+        # Domains should not have a preceding "." (ex: "instructure.com")
+        internal_tool_domain_allowlist:
+          - 'docker'
+          - 'localhost'
+        canvas_apps_lti_usage_url: "https://example.com" # Change this to your own URL if need be
+      math-man:
+        base_url: 'http://mathman.docker'
+        use_for_svg: 'false'
+        use_for_mml: 'false'
+      learn_platform_global_api:
+        enabled_for_canvas: false
+        url: 'http://127.0.0.1:9292/'
+      rich-content-service:
+        # if you're running canvas-rce-api on its own
+        # app-host: "rce.canvas.docker"
+        # if you're running canvas-rce-api with docker-compose/rce-api.override.yml in .env
+        app-host: "http://rce.canvas.docker:3000"
+      csp-logging:
+        # host: "https://<csp-violation-report-endpoint>/submit/csp"
+
+  private:
+    canvas:
+      auditors.yml: |
+        write_paths:
+          - active_record
+        read_path: active_record
+      inst_access_service_keys.yml: |
+        service/purpose:
+          issuer: service.instructure.invalid
+          key_type: RSA
+          e: AQAB
+          n: totally_definitely_342_base64_characters_long
+      # datadog_apm.yml: |
+      #   sample_rate: 0.0
+      #   host_sample_rate: 0.0
+      # use a unique subdomain per attachment, so that browsers will enforce security
+      # permissions (such as microphone/camera access) per-file. You must have wildcard
+      # DNS set up for this to work.
+      # attachment_specific_file_domain: true
+      # clone_url_strand.yml: |
+      #   lti1.instructure.com: lti1
+      #   lti2.instructure.com: lti2
+      # For the release notes UI, configure release_notes_creds in Rails credentials.
+      # See docker-compose/dynamodb.override.yml for local DynamoDB.
+      # release_notes.yml: |
+      #   ddb_endpoint: 'http://dynamo:8000/'
+      #   ddb_table_name: 'canvas-release-notes'
+      # global_lookups.yml: |
+      #   ddb_endpoint: 'http://dynamo:8000/'
+      #   ddb_table_name: 'canvas-global-lookups'
+      # ams.yml: |
+      #   launch_url: http://ams-ux.inseng.test:5173/src/remote-adapter.js
+      #   api_url: http://ams-ux-api.inseng.test:3000
+      #   item_management_launch_url: http://ams-ux-item-management.inseng.test/src/remote-adapter.js
+      # new_quizzes.yml: |
+      #   new_quizzes_cloudfront_host_production: http://quizzes-ui-app.inseng.test:8082
+      #   new_quizzes_cloudfront_host_beta: http://quizzes-ui-app.inseng.test:8082
+      #   new_quizzes_cloudfront_host_edge: http://quizzes-ui-app.inseng.test:8082
+      #   new_quizzes_importing_timeout_in_minutes: 360
+      #   new_quizzes_api_gateway_host: http://quiz-lti-web.inseng.test
+
+  store:
+    canvas:
+      lti-keys:
+        # these are all the same JWK but with different kid
+        # to generate a new key, run the following in a Canvas console:
+        #
+        # key = OpenSSL::PKey::RSA.generate(2048)
+        # key.to_jwk(kid: Time.now.utc.iso8601).to_json
+        jwk-past.json: "{\"kty\":\"RSA\",\"e\":\"AQAB\",\"n\":\"uX1MpfEMQCBUMcj0sBYI-iFaG5Nodp3C6OlN8uY60fa5zSBd83-iIL3n_qzZ8VCluuTLfB7rrV_tiX727XIEqQ\",\"kid\":\"2018-05-18T22:33:20Z\",\"d\":\"pYwR64x-LYFtA13iHIIeEvfPTws50ZutyGfpHN-kIZz3k-xVpun2Hgu0hVKZMxcZJ9DkG8UZPqD-zTDbCmCyLQ\",\"p\":\"6OQ2bi_oY5fE9KfQOcxkmNhxDnIKObKb6TVYqOOz2JM\",\"q\":\"y-UBef95njOrqMAxJH1QPds3ltYWr8QgGgccmcATH1M\",\"dp\":\"Ol_xkL7rZgNFt_lURRiJYpJmDDPjgkDVuafIeFTS4Ic\",\"dq\":\"RtzDY5wXr5TzrwWEztLCpYzfyAuF_PZj1cfs976apsM\",\"qi\":\"XA5wnwIrwe5MwXpaBijZsGhKJoypZProt47aVCtWtPE\"}"
+        jwk-present.json: "{\"kty\":\"RSA\",\"e\":\"AQAB\",\"n\":\"uX1MpfEMQCBUMcj0sBYI-iFaG5Nodp3C6OlN8uY60fa5zSBd83-iIL3n_qzZ8VCluuTLfB7rrV_tiX727XIEqQ\",\"kid\":\"2018-06-18T22:33:20Z\",\"d\":\"pYwR64x-LYFtA13iHIIeEvfPTws50ZutyGfpHN-kIZz3k-xVpun2Hgu0hVKZMxcZJ9DkG8UZPqD-zTDbCmCyLQ\",\"p\":\"6OQ2bi_oY5fE9KfQOcxkmNhxDnIKObKb6TVYqOOz2JM\",\"q\":\"y-UBef95njOrqMAxJH1QPds3ltYWr8QgGgccmcATH1M\",\"dp\":\"Ol_xkL7rZgNFt_lURRiJYpJmDDPjgkDVuafIeFTS4Ic\",\"dq\":\"RtzDY5wXr5TzrwWEztLCpYzfyAuF_PZj1cfs976apsM\",\"qi\":\"XA5wnwIrwe5MwXpaBijZsGhKJoypZProt47aVCtWtPE\"}"
+        jwk-future.json: "{\"kty\":\"RSA\",\"e\":\"AQAB\",\"n\":\"uX1MpfEMQCBUMcj0sBYI-iFaG5Nodp3C6OlN8uY60fa5zSBd83-iIL3n_qzZ8VCluuTLfB7rrV_tiX727XIEqQ\",\"kid\":\"2018-07-18T22:33:20Z\",\"d\":\"pYwR64x-LYFtA13iHIIeEvfPTws50ZutyGfpHN-kIZz3k-xVpun2Hgu0hVKZMxcZJ9DkG8UZPqD-zTDbCmCyLQ\",\"p\":\"6OQ2bi_oY5fE9KfQOcxkmNhxDnIKObKb6TVYqOOz2JM\",\"q\":\"y-UBef95njOrqMAxJH1QPds3ltYWr8QgGgccmcATH1M\",\"dp\":\"Ol_xkL7rZgNFt_lURRiJYpJmDDPjgkDVuafIeFTS4Ic\",\"dq\":\"RtzDY5wXr5TzrwWEztLCpYzfyAuF_PZj1cfs976apsM\",\"qi\":\"XA5wnwIrwe5MwXpaBijZsGhKJoypZProt47aVCtWtPE\"}"
+      services-jwt:
+        jwk-past.json: "{\"kty\":\"RSA\",\"e\":\"AQAB\",\"n\":\"uX1MpfEMQCBUMcj0sBYI-iFaG5Nodp3C6OlN8uY60fa5zSBd83-iIL3n_qzZ8VCluuTLfB7rrV_tiX727XIEqQ\",\"kid\":\"2018-05-18T22:33:20Z_a\",\"d\":\"pYwR64x-LYFtA13iHIIeEvfPTws50ZutyGfpHN-kIZz3k-xVpun2Hgu0hVKZMxcZJ9DkG8UZPqD-zTDbCmCyLQ\",\"p\":\"6OQ2bi_oY5fE9KfQOcxkmNhxDnIKObKb6TVYqOOz2JM\",\"q\":\"y-UBef95njOrqMAxJH1QPds3ltYWr8QgGgccmcATH1M\",\"dp\":\"Ol_xkL7rZgNFt_lURRiJYpJmDDPjgkDVuafIeFTS4Ic\",\"dq\":\"RtzDY5wXr5TzrwWEztLCpYzfyAuF_PZj1cfs976apsM\",\"qi\":\"XA5wnwIrwe5MwXpaBijZsGhKJoypZProt47aVCtWtPE\"}"
+        jwk-present.json: "{\"kty\":\"RSA\",\"e\":\"AQAB\",\"n\":\"uX1MpfEMQCBUMcj0sBYI-iFaG5Nodp3C6OlN8uY60fa5zSBd83-iIL3n_qzZ8VCluuTLfB7rrV_tiX727XIEqQ\",\"kid\":\"2018-06-18T22:33:20Z_b\",\"d\":\"pYwR64x-LYFtA13iHIIeEvfPTws50ZutyGfpHN-kIZz3k-xVpun2Hgu0hVKZMxcZJ9DkG8UZPqD-zTDbCmCyLQ\",\"p\":\"6OQ2bi_oY5fE9KfQOcxkmNhxDnIKObKb6TVYqOOz2JM\",\"q\":\"y-UBef95njOrqMAxJH1QPds3ltYWr8QgGgccmcATH1M\",\"dp\":\"Ol_xkL7rZgNFt_lURRiJYpJmDDPjgkDVuafIeFTS4Ic\",\"dq\":\"RtzDY5wXr5TzrwWEztLCpYzfyAuF_PZj1cfs976apsM\",\"qi\":\"XA5wnwIrwe5MwXpaBijZsGhKJoypZProt47aVCtWtPE\"}"
+        jwk-future.json: "{\"kty\":\"RSA\",\"e\":\"AQAB\",\"n\":\"uX1MpfEMQCBUMcj0sBYI-iFaG5Nodp3C6OlN8uY60fa5zSBd83-iIL3n_qzZ8VCluuTLfB7rrV_tiX727XIEqQ\",\"kid\":\"2018-07-18T22:33:20Z_c\",\"d\":\"pYwR64x-LYFtA13iHIIeEvfPTws50ZutyGfpHN-kIZz3k-xVpun2Hgu0hVKZMxcZJ9DkG8UZPqD-zTDbCmCyLQ\",\"p\":\"6OQ2bi_oY5fE9KfQOcxkmNhxDnIKObKb6TVYqOOz2JM\",\"q\":\"y-UBef95njOrqMAxJH1QPds3ltYWr8QgGgccmcATH1M\",\"dp\":\"Ol_xkL7rZgNFt_lURRiJYpJmDDPjgkDVuafIeFTS4Ic\",\"dq\":\"RtzDY5wXr5TzrwWEztLCpYzfyAuF_PZj1cfs976apsM\",\"qi\":\"XA5wnwIrwe5MwXpaBijZsGhKJoypZProt47aVCtWtPE\"}"

@@ -1,0 +1,113 @@
+jobs_v2:
+  state: allowed
+  display_name: Jobs v2
+  description: |-
+    New and improved jobs control panel
+  applies_to: SiteAdmin
+feature_flag_test:
+  state: allowed
+  applies_to: SiteAdmin
+  display_name: Test Feature Flag
+  description: This flag is a no-op and is only intended for testing.
+login_registration_ui_identity:
+  state: hidden
+  applies_to: RootAccount
+  display_name: New Canvas Login UI
+  description: Enable the new Login/Registration UI.  This change is part of our ongoing transition to Instructure Identity Services and represents an important step in modernizing our authentication infrastructure.
+  environments:
+    development:
+      state: allowed
+    beta:
+      state: hidden
+    production:
+      state: hidden
+force_login_after_logout:
+  state: hidden
+  applies_to: RootAccount
+  display_name: Force Login After Delegated Logout
+  description:
+    After logging out of Canvas, instruct identity providers to re-authenticate the user on their next login attempt.
+    This can prevent unexpected login loops.
+site_admin_access_token_expiration:
+  state: allowed_on
+  shadow: true
+  applies_to: SiteAdmin
+  display_name: Site Admin Access Token Expiration
+  description: >-
+    Enforce expiration limits on access tokens issued to site admin users.
+enforce_service_token_tenant_matching:
+  state: hidden
+  applies_to: SiteAdmin
+  display_name: Enforce Service Token Tenant Matching
+  description: |-
+    Enforce that service tokens can only be used within the tenant they were issued for.
+  environments:
+    development:
+      state: allowed
+    beta:
+      state: hidden
+    production:
+      state: hidden
+new_login_ui_custom_labels:
+  state: hidden
+  applies_to: SiteAdmin
+  display_name: "New Canvas Login UI: Custom Labels"
+  description: Enable custom labels for the new Canvas Login/Registration UI.
+  environments:
+    development:
+      state: allowed
+    beta:
+      state: hidden
+    production:
+      state: hidden
+record_saml_certificates:
+  state: hidden
+  applies_to: SiteAdmin
+  display_name: Record SAML Certificates
+  description: >-
+    Persist SAML signing certificates from authentication responses
+    when using fingerprint-based certificate matching.
+  environments:
+    development:
+      state: allowed
+new_login_ui_identity_discovery_page:
+  state: hidden
+  applies_to: SiteAdmin
+  display_name: "New Canvas Login UI: Identity Service Discovery Page"
+  description: Enable Identity Service Discovery Page for the new Canvas Login/Registration UI.
+  environments:
+    development:
+      state: allowed
+    beta:
+      state: hidden
+    production:
+      state: hidden
+new_login_ui_identity_discovery_page_root_account:
+  state: hidden
+  shadow: true
+  applies_to: RootAccount
+  display_name: "New Canvas Login UI: Identity Service Discovery Page"
+  description: >-
+    Enable Identity Service Discovery Page for the new Canvas
+    Login/Registration UI at the root account level.
+  environments:
+    development:
+      state: allowed
+    beta:
+      state: hidden
+    production:
+      state: hidden
+log_session_token_failures:
+  state: hidden
+  applies_to: SiteAdmin
+  display_name: Log Session Token Failures
+  description: |-
+    If enabled, session token parsing and validation will emit events to DataDog
+    when validation or parsing fails
+  environments:
+    development:
+      state: allowed
+    beta:
+      state: hidden
+    production:
+      state: hidden

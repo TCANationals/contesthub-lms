@@ -1,0 +1,54 @@
+---
+en:
+  aliases: en-US
+  bigeasy_locale: en_US
+  locales:
+    en: English (United States)
+  number:
+    format:
+      round_mode: default
+es:
+  aliases: [es-MX, es-US, es-419, es-ES]
+  bigeasy_locale: es_ES
+  date:
+    abbr_month_names:
+    -
+    - ene
+    - feb
+    - mar
+    - abr
+    - mayo
+    - jun
+    - jul
+    - ago
+    - sep
+    - oct
+    - nov
+    - dic
+    formats:
+      date_at_time: "%-d %b en %k:%M"
+      default: "%d/%m/%Y"
+      full: "%-d de %b de %Y %k:%M"
+      full_with_weekday: "%a %-d de %b de %Y %k:%M"
+      long: "%-d %B %Y"
+      long_with_weekday: "%A, %-d %B"
+      medium: "%-d de %b de %Y"
+      medium_month: "%b %Y"
+      medium_with_weekday: "%a %-d de %b de %Y"
+      short: "%-d de %b"
+      short_month: "%b"
+      short_weekday: "%a"
+      short_with_weekday: "%a, %-d %b"
+      weekday: "%A"
+  dow_offset: 1
+  locales:
+    es: Español (Latinoamérica)
+  time:
+    event: "%{date} en %{time}"
+    formats:
+      tiny: "%k:%M"
+      tiny_on_the_hour: "%k:%M"
+  proper_noun_singular_genitive: de %{noun}
+  number:
+    format:
+      round_mode: default

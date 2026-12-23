@@ -1,0 +1,32 @@
+---
+confetti_for_assignments:
+  type: setting
+  state: hidden
+  display_name: Confetti for On-Time Submissions
+  description: |-
+    Displays confetti for users that turn in an assignment prior
+    to the set due date.
+  applies_to: RootAccount
+
+confetti_for_valid_links:
+  type: setting
+  state: hidden
+  display_name: Confetti for valid links
+  description: |-
+    Displays confetti for teachers that run the link validator on
+    a course and no issues are found.
+  applies_to: RootAccount
+
+restrict_quantitative_data:
+  state: hidden
+  display_name: Restrict quantitative data
+  description: |-
+    This feature will hide all quantitative values from users
+  applies_to: RootAccount
+
+apollo_caching:
+  state: hidden
+  display_name: Apollo caching
+  description: |-
+    Allow for Apollo to cache graphQL queries on a users browser to speed up their experience
+  applies_to: SiteAdmin

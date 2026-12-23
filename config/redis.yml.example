@@ -1,0 +1,22 @@
+# Production uses the configured Redis connection for caching by default.
+# Specify cache_store.yml only to override that behavior.
+
+#
+# production:
+#   url:
+#   # list of redis servers to use in the ring
+#   - redis://redis01
+#   - redis://redis02
+#   # off, compact, or json
+#   # log_style: compact
+#   connect_timeout: 0.5
+#   circuit_breaker:
+#     error_threshold: 1
+#     error_timeout: 2
+
+test:
+  # only tests that are exercising the integration with redis require redis to run.
+  # warning: the redis database will get cleared before each test, so if you
+  # use this server for anything else, make sure to set aside a database id for
+  # these tests to use.
+  url: redis://localhost/1

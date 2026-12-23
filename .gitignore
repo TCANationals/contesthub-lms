@@ -1,0 +1,82 @@
+# What goes in this file:
+# * local canvas configuration (db, ymls, overrides, etc.)
+# * generated/cached stuff (docs, css, js, uploads, etc.)
+#
+# What does NOT go in this file
+# * editor-related stuff
+# * random scripts only used by you
+# * env-specific stuff (e.g. .DS_Store)
+# * pretty much any dotfile not already covered (e.g. .rvmrc)
+#
+# That's what .git/info/exclude and core.excludesfile are for :)
+.bundle/
+.env
+.mutagen
+.swc
+.idea/
+.claude/settings.local.json
+.claude/worktrees/
+.claude/agents/*.local.md
+.claude/commands/*.local.md
+.claude/skills/*.local/
+CLAUDE.local.md
+/.ruby-version
+/config/*.yml
+/config/*.yml.cached
+/config/credentials.yml.enc
+!/config/brakeman.yml
+!/config/code_ownership.yml
+!/config/credentials.test.yml
+!/config/graphql_persisted_queries.yml
+/config/environments/*-local.rb
+/config/locales/generated/
+/config/saml/*
+/config/RAILS_VERSION
+/coverage/
+/coverage-js/
+/db/schema.rb
+/db/*sql
+/exports/
+/log/*
+!/log/.keep
+mkmf.log
+node_modules
+npm-debug.log
+/public/dist/
+/public/javascripts/translations/*
+!/public/javascripts/translations/en.json
+/tmp/*
+!/tmp/.keep
+/vendor/*
+!/vendor/contesthub/
+!/vendor/qti_migration_tool/
+/vendor/qti_migration_tool/**/__pycache__/
+yarn-error.log
+dump.rdb
+.eslintcache
+tsconfig.tsbuildinfo
+.irbrc.local
+
+
+# sub-packages
+/packages/*/node_modules
+/packages/*/es
+/packages/*/lib
+/packages/*/coverage/
+/packages/*/coverage-js/
+
+# generated scopes
+/lib/api_scope_mapper.rb
+
+# js coverage stuff
+.nyc_output
+coverage-jest
+coverage-karma
+
+# Ignore master key for decrypting credentials and more.
+/config/master.key
+
+# Allows devs to create their own devcontainer files
+/.devcontainer/*
+/!.devcontainer/.keep
+.claude/scheduled_tasks.lock

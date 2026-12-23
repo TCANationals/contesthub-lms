@@ -1,0 +1,34 @@
+name: learning-experience
+owned_globs:
+  - app/models/wiki.rb
+  - app/models/wiki_page.rb
+  - app/models/wiki_page_lookup.rb
+  - lib/api/v1/wiki_page.rb
+  - ui/shared/wiki/**/*
+  - ui/features/wiki_page_edit/**/*
+  - ui/features/wiki_page_index/**/*
+  - ui/features/wiki_page_revisions/**/*
+  - ui/features/wiki_page_show/**/*
+  - ui/features/wiki_page_view/**/*
+  - app/views/wiki_pages/**/*
+  - app/controllers/wiki_pages_controller.rb
+  - app/controllers/wiki_pages_api_controller.rb
+  - ui/features/syllabus/**/*
+  - ui/shared/syllabus/**/*
+  - app/views/assignments/syllabus.html.erb
+  - app/controllers/context_module*
+  - app/models/context_module*
+  - app/models/content_tag.rb
+  - ui/shared/context-module-file-drop/**/*
+  - ui/shared/context-modules/**/*
+  - ui/shared/differentiated-modules/**/*
+  - ui/shared/module-sequence-footer/**/*
+  - ui/shared/modules/**/*
+  - ui/features/context_module_progressions/**/*
+  - ui/features/context_modules/**/*
+  - ui/features/context_modules_publish_icon/**/*
+  - ui/features/context_modules_publish_menu/**/*
+  - ui/features/module_dnd/**/*
+  - app/views/context_modules/**/*
+github:
+  team: ''

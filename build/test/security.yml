@@ -1,0 +1,3 @@
+test:
+  encryption_key: "<%= ENV.fetch('ENCRYPTION_KEY') %>"
+  jwt_encryption_keys: ["<%= ENV.fetch('JWT_KEY') %>"]

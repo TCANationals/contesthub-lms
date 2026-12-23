@@ -1,0 +1,205 @@
+{
+  "canvas_baseline": "1c9f0bb8013ed69c4f2efe11fd483025469b7e6c",
+  "contest_ops_baseline": "b1969aa312ddb7b370242bee00906ea44a27461f",
+  "platforms": ["linux/amd64", "linux/arm64"],
+  "archive": {"read": "imscc", "write": "imscc", "copy": "course_copy_importer", "years": [2023, 2024, 2025, 2026, 2027]},
+  "provisioning": {
+    "GET": ["/courses/sis_course_id:contest-1", "/progress/1", "/courses/1", "/accounts/1", "/accounts/1/courses", "/users/sis_login_id:contest-1/profile", "/courses/1/enrollments"],
+    "POST": ["/accounts/1/courses", "/courses/1/content_migrations", "/accounts/1/users", "/courses/1/enrollments"],
+    "PUT": ["/courses/1"],
+    "DELETE": ["/courses/1", "/courses/1/enrollments/2"]
+  },
+  "retired": {
+    "legacy_quiz_importers": {
+      "sources": ["vendor/qti_migration_tool/", "gems/plugins/qti_exporter/", "lib/cc/importer/standard/quiz_converter.rb"],
+      "plugins": ["qti_converter"]
+    },
+    "enterprise_metadata": {
+      "sources": ["app/models/abstract_course.rb", "app/models/external_integration_key.rb", "app/views/accounts/_external_integration_keys.html.erb"],
+      "tables": ["abstract_courses", "external_integration_keys", "inbox_settings"],
+      "columns": {"courses": ["abstract_course_id"]}
+    },
+    "polling_and_personal_bookmarks": {
+      "sources": ["app/controllers/polling/", "app/controllers/filters/polling.rb", "app/controllers/bookmarks/", "app/models/polling.rb", "app/models/polling/", "app/models/bookmarks.rb", "app/models/bookmarks/", "app/serializers/polling/"],
+      "paths": ["/polls", "/poll_sessions", "/users/self/bookmarks"],
+      "tables": ["polling_polls", "polling_poll_choices", "polling_poll_sessions", "polling_poll_submissions", "bookmarks_bookmarks"]
+    },
+    "remote_notifications_and_analytics": {
+      "sources": ["app/models/notification_endpoint.rb", "app/models/notification_failure_processor.rb", "lib/services/feature_analytics_service.rb", "lib/services/notification_service.rb", "config/notification_service.yml.example", "config/notification_failures.yml.example"],
+      "paths": ["/mobile_sessions", "/communication_channels/push"],
+      "tables": ["notification_endpoints"],
+      "columns": {"developer_keys": ["sns_arn"]}
+    },
+    "direct_sharing": {
+      "sources": ["app/controllers/content_shares_controller.rb", "app/models/content_share.rb", "app/models/received_content_share.rb", "app/models/sent_content_share.rb", "lib/api/v1/content_share.rb", "ui/features/content_shares/", "ui/shared/content-sharing/", "ui/shared/direct-sharing/react/components/DirectShareUserModal.jsx", "ui/shared/direct-sharing/react/components/DirectShareUserPanel.jsx"],
+      "paths": ["/content_shares", "/content_share_users"],
+      "tables": ["content_shares"]
+    },
+    "temporary_enrollment": {
+      "sources": ["app/controllers/temporary_enrollment_pairings_api_controller.rb", "app/models/temporary_enrollment_pairing.rb", "ui/shared/temporary-enrollment/"],
+      "paths": ["/temporary_enrollment_pairings", "/temporary_enrollment_status", "/bulk_temporary_enrollment_status"],
+      "tables": ["temporary_enrollment_pairings"],
+      "columns": {"enrollments": ["temporary_enrollment_pairing_id", "temporary_enrollment_source_user_id"]}
+    },
+    "planner_and_reminders": {
+      "sources": ["app/controllers/planner_controller.rb", "app/controllers/planner_notes_controller.rb", "app/controllers/planner_overrides_controller.rb", "app/models/planner_note.rb", "app/models/planner_override.rb", "app/models/ignore.rb", "app/presenters/to_do_list_presenter.rb", "app/views/courses/_to_do_list.html.erb", "lib/plannable.rb", "lib/planner_helper.rb", "lib/planner_api_helper.rb", "lib/api/v1/planner_item.rb", "lib/api/v1/todo_item.rb", "ui/shared/planner/", "ui/shared/k5/react/SchedulePage.jsx"],
+      "paths": ["/planner/items", "/planner/overrides", "/planner_notes", "/courses/:course_id/todo", "/users/self/todo", "/users/self/todo_item_count"],
+      "tables": ["planner_notes", "planner_overrides", "ignores"],
+      "columns": {"wiki_pages": ["todo_date"]}
+    },
+    "external_app_picker": {
+      "sources": ["packages/bootstrap-select/", "app/stylesheets/pages/shared/_external_tools.scss"]
+    },
+    "upstream_tooling": {
+      "sources": ["Jenkinsfile", "Dockerfile", "build/new-jenkins/", "build/docker-compose/", "docker-compose/", "doc/api/", "lib/swagger_yard/", "lib/tasks/docs.rake", "lib/tasks/openapi.rake"],
+      "paths": ["/styleguide"]
+    },
+    "external_usage_tracking": {
+      "sources": ["app/helpers/usage_metrics_helper.rb", "lib/pandata_events.rb", "ui/shared/pendo/", "ui/features/pendo/"],
+      "paths": ["/users/self/pandata_events_token"]
+    },
+    "course_pacing": {
+      "sources": ["app/controllers/course_paces_controller.rb", "app/models/course_pace.rb", "app/controllers/course_pacing/", "ui/features/course_paces/"],
+      "paths": ["/course_pacing", "/pace_contexts", "/blackout_dates", "/api/v1/courses/:course_id/reports", "/student_enrollments/:student_enrollment_id/pace", "/sections/:course_section_id/pace"],
+      "tables": ["course_reports", "blackout_dates", "course_paces", "course_pace_module_items"]
+    },
+    "enterprise_blueprints": {
+      "sources": ["app/models/master_courses/", "app/controllers/master_courses/", "lib/master_courses/"],
+      "paths": ["/blueprint_templates", "/blueprint_subscriptions", "/modules/items/master_course_info"],
+      "tables": ["master_courses_child_content_tags", "master_courses_child_subscriptions", "master_courses_master_content_tags", "master_courses_master_migrations", "master_courses_master_templates", "master_courses_migration_results"]
+    },
+    "mastery_paths": {
+      "sources": ["app/models/conditional_release/", "app/controllers/conditional_release/", "ui/features/conditional_release/"],
+      "paths": ["/mastery_paths", "/edit_mastery_paths", "/select_mastery_path", "/modules/items/:id/choose"],
+      "tables": ["conditional_release_rules", "conditional_release_scoring_ranges", "conditional_release_assignment_sets", "conditional_release_assignment_set_associations", "conditional_release_assignment_set_actions"]
+    },
+    "microsoft_sync": {
+      "sources": ["app/controllers/microsoft_sync/", "app/models/microsoft_sync/", "lib/microsoft_sync/"],
+      "paths": ["/microsoft_sync"],
+      "tables": ["microsoft_sync_groups", "microsoft_sync_partial_sync_changes", "microsoft_sync_user_mappings"]
+    },
+    "career": {
+      "sources": ["app/controllers/horizon_controller.rb", "app/controllers/career_controller.rb", "app/controllers/career_experience_controller.rb", "app/models/estimated_duration.rb", "ui/features/horizon/"],
+      "paths": ["/career", "/horizon_accounts", "/canvas_career_validation", "/canvas_career_conversion", "/canvas_career_reversion", "/modules/items/estimated_duration_info", "/microfrontends/release_tag_override", "/accounts/:account_id/users/bulk_update"],
+      "tables": ["canvas_career_user_experiences", "estimated_durations", "external_content_references"]
+    },
+    "personal_access_tokens": {
+      "sources": ["app/controllers/tokens_controller.rb", "app/views/profile/_access_token.html.erb", "ui/shared/access-tokens"],
+      "paths": ["/profile/tokens", "/users/:user_id/tokens", "/users/:user_id/user_generated_tokens"]
+    },
+    "social_groups": {
+      "sources": ["ui/features/student_group_dialog", "ui/shared/group-navigation-selector", "app/models/group_leadership.rb"],
+      "paths": ["/groups/:group_id/activity_stream", "/groups/:group_id/invite", "/groups/:group_id/pages", "/groups/:group_id/front_page", "/groups/:group_id/accept_invitation"]
+    },
+    "peer_review_and_moderation": {
+      "sources": ["app/models/peer_review_sub_assignment.rb", "app/models/assessment_request.rb", "app/models/allocation_rule.rb", "app/controllers/peer_reviews_api_controller.rb", "app/controllers/provisional_grades_controller.rb", "app/services/peer_review", "ui/features/assignments_peer_reviews", "ui/features/assignment_grade_summary"],
+      "paths": ["/peer_reviews", "/moderated_students", "/anonymous_provisional_grades", "/provisional_grades", "/anonymous_submissions", "/assignments/:assignment_id/allocate", "/assignments/:assignment_id/moderate"],
+      "tables": ["allocation_rules", "anonymous_or_moderation_events", "assessment_requests", "moderation_graders", "moderated_grading_provisional_grades", "moderated_grading_selections"]
+    },
+    "external_tools": {
+      "sources": ["app/models/context_external_tool.rb", "app/controllers/external_tools_controller.rb", "app/controllers/lti/", "lib/lti/", "gems/lti-advantage/", "gems/lti_outbound/", "ui/features/lti_registrations/"],
+      "paths": ["/api/lti", "/external_tools", "/lti_registrations", "/lti_apps", "/lti_resource_links", "/login/oauth2/jwks", "/login/session_token", "/qr_mobile_login", "/developer_keys", "/deep_linking_response", "/app_center", "/learn_platform", "/immersive_reader"],
+      "tables": ["context_external_tools", "context_external_tool_placements", "lti_context_controls", "lti_ims_registrations", "lti_line_items", "lti_message_handlers", "lti_notice_handlers", "lti_overlays", "lti_overlay_versions", "lti_product_families", "lti_registrations", "lti_registration_account_bindings", "lti_registration_history_entries", "lti_registration_update_requests", "lti_resource_handlers", "lti_resource_links", "lti_resource_placements", "lti_results", "lti_tool_configurations", "lti_tool_consumer_profiles", "lti_tool_proxies", "lti_tool_proxy_bindings", "lti_tool_settings", "user_past_lti_ids"]
+    },
+    "external_quizzes": {
+      "sources": ["app/controllers/new_quizzes_controller.rb", "app/controllers/quizzes_next/", "app/models/quizzes_next/", "lib/new_quizzes/"],
+      "paths": ["/new_quizzes", "/all_quizzes"],
+      "tables": ["quiz_migration_alerts"]
+    },
+    "public_catalog": {
+      "sources": ["app/views/search/all_courses.html.erb", "ui/features/discovery_page/", "app/controllers/discovery_pages_api_controller.rb"],
+      "paths": ["/search/all_courses", "/discovery_pages"]
+    },
+    "institutional_reporting": {
+      "tables": ["account_reports"],
+      "sources": ["app/controllers/account_reports_controller.rb", "gems/plugins/account_reports/", "gems/live_events/", "app/controllers/analytics_hub_controller.rb"],
+      "paths": ["/accounts/:account_id/reports", "/analytics_hub", "/live_events/heartbeat", "/data_services", "/youtube_migration", "/reports_tab", "/statistics/over_time"]
+    },
+    "sis_batches": {
+      "periodic_jobs": ["SisBatchError.cleanup_old_errors", "SisBatchRollBackData.cleanup_expired_data"],
+      "tables": ["sis_batches", "sis_batch_errors"],
+      "sources": ["app/controllers/sis_imports_api_controller.rb", "app/controllers/sis_import_errors_api_controller.rb", "app/models/sis_batch.rb"],
+      "paths": ["/sis_imports", "/sis_import_errors", "/details/sis_publish", "/disable_post_to_sis"]
+    },
+    "announcements": {
+      "sources": ["app/models/account_notification.rb", "app/controllers/account_notifications_controller.rb", "ui/features/past_global_alert/"],
+      "paths": ["/account_notifications"],
+      "tables": ["account_notifications", "account_notification_roles"]
+    },
+    "external_scoring": {
+      "sources": ["app/models/originality_report.rb", "app/controllers/lti/asset_processor_controller.rb", "gems/turnitin_api/"],
+      "paths": ["/turnitin/", "/asset_processors/", "/originality_report"],
+      "tables": ["originality_reports", "lti_assets", "lti_asset_reports", "lti_asset_processors"]
+    },
+    "institutional_ai": {
+      "sources": ["app/models/institutional_tag.rb", "app/controllers/study_assist_controller.rb"],
+      "paths": ["/study_assist", "/notebook", "/pages_ai/alt_text", "/generate/table_caption"],
+      "tables": ["institutional_tags", "institutional_tag_associations", "institutional_tag_categories", "submission_texts", "auto_grade_results", "assignment_embeddings", "wiki_page_embeddings"]
+    },
+    "hosted_services": {
+      "sources": ["app/controllers/services_api_controller.rb", "app/models/ai_experience.rb", "lib/smart_search.rb"],
+      "paths": ["/services/kaltura", "/services/rce_config", "/smartsearch", "/ai_experiences"],
+      "tables": ["ai_experiences", "ai_conversations", "llm_responses"]
+    },
+    "offline_readers": {
+      "sources": ["app/models/epub_export.rb", "lib/cc/exporter/epub/", "ui/features/epub_exports/"],
+      "paths": ["/epub_exports", "/web_zip_exports", "/offline_web_exports"],
+      "tables": ["epub_exports"]
+    },
+    "forums": {
+      "sources": ["app/controllers/discussion_topics_controller.rb", "app/models/discussion_topic.rb", "app/models/discussion_entry.rb", "app/models/announcement.rb", "ui/features/discussion_topics_post/", "ui/features/announcements/"],
+      "paths": ["/discussion_topics", "/discussion_entries", "/announcements"],
+      "tables": ["discussion_entries", "discussion_entry_participants", "discussion_entry_versions", "discussion_topics", "discussion_topic_insights", "discussion_topic_insight_entries", "discussion_topic_materialized_views", "discussion_topic_participants", "discussion_topic_section_visibilities", "discussion_topic_summaries", "discussion_topic_summary_feedback", "mentions", "translation_feedback", "discussion_topic_embeddings"]
+    },
+    "inbox": {
+      "sources": ["app/controllers/conversations_controller.rb", "app/models/conversation.rb", "app/models/conversation_message.rb"],
+      "paths": ["/inbox", "/api/v1/conversations", "/search/recipients", "/submission_users/message"],
+      "tables": ["conversations", "conversation_batches", "conversation_messages", "conversation_message_participants", "conversation_participants"]
+    },
+    "scheduling": {
+      "sources": ["app/controllers/calendar_events_api_controller.rb", "app/models/calendar_event.rb", "app/models/appointment_group.rb", "app/models/external_feed.rb"],
+      "paths": ["/feeds", "/calendar", "/calendar_events", "/calendar2", "/appointment_groups", "/account_calendars", "/external_feeds"],
+      "tables": ["appointment_groups", "appointment_group_contexts", "appointment_group_sub_contexts", "calendar_events", "external_feeds", "external_feed_entries"]
+    },
+    "observer_access": {
+      "tables": ["observer_alert_thresholds", "observer_alerts", "observer_pairing_codes", "user_observers"],
+      "sources": ["app/controllers/user_observees_controller.rb", "app/controllers/observer_pairing_codes_api_controller.rb", "ui/features/user_observees/"],
+      "paths": ["/saml_observee", "/observees", "/observers", "/observer_alerts", "/observer_pairing_codes", "/observer_alert_thresholds", "/external_auth_observers/redirect_login"]
+    },
+    "public_signup": {
+      "sources": ["app/controllers/self_enrollments_controller.rb", "ui/features/registration/", "ui/features/new_login/pages/register/", "ui/features/self_enrollment/"],
+      "paths": ["/login/canvas/register", "/enroll/:self_enrollment_code", "/self_registration", "/self_enrollment/:self_enrollment", "/register_from_website"]
+    },
+    "delegated_login": {
+      "sources": ["app/controllers/oauth2_provider_controller.rb", "app/controllers/oauth_proxy_controller.rb", "app/controllers/login/ldap_controller.rb", "app/controllers/login/cas_controller.rb"],
+      "paths": ["/login/oauth2/auth", "/login/oauth2/token", "/login/oauth2/callback", "/login/ldap", "/login/cas", "/login/google", "/login/openid_connect"]
+    },
+    "section_management": {
+      "sources": ["ui/features/section/", "app/views/sections/"],
+      "paths": ["/crosslist"]
+    },
+    "conferencing": {
+      "tables": ["collaborations", "collaborators", "web_conferences", "web_conference_participants"],
+      "sources": ["app/controllers/conferences_controller.rb", "app/controllers/collaborations_controller.rb", "app/models/web_conference.rb", "app/models/collaboration.rb"],
+      "paths": ["/conferences", "/collaborations", "/lti_collaborations", "/potential_collaborators"]
+    },
+    "notification_preferences": {
+      "sources": ["ui/features/account_notification_settings/", "ui/features/course_notification_settings/"],
+      "paths": ["/notification_preferences", "/notification_preference_categories"]
+    },
+    "eportfolios": {
+      "paths": ["/eportfolios", "/eportfolio_entries", "/eportfolio_categories"],
+      "tables": ["eportfolios", "eportfolio_entries", "eportfolio_categories"],
+      "sources": ["app/controllers/eportfolios_controller.rb", "app/models/eportfolio.rb", "ui/features/eportfolios"]
+    },
+    "learning_outcomes": {
+      "paths": ["/outcomes", "/outcome_groups", "/outcome_imports", "/outcomes_import", "/outcome_results", "/outcome_rollups", "/outcome_proficiency", "/outcome_alignments", "/live_assessments", "/learning_mastery_gradebook_settings", "/lmgb_user_details"],
+      "tables": ["learning_outcomes", "learning_outcome_groups", "learning_outcome_results", "learning_outcome_question_results", "outcome_proficiencies", "outcome_proficiency_ratings", "outcome_rollups", "outcome_calculation_methods", "outcome_friendly_descriptions", "outcome_imports", "outcome_import_errors", "user_lmgb_outcome_orderings", "live_assessments_assessments", "live_assessments_results", "live_assessments_submissions"],
+      "sources": ["app/models/learning_outcome.rb", "app/controllers/outcomes_controller.rb", "app/services/outcomes", "ui/shared/outcomes", "ui/features/learning_mastery", "ui/features/learning_mastery_v2", "ui/features/outcome_management", "gems/plugins/academic_benchmark"]
+    },
+    "third_party_import": {
+      "sources": ["gems/plugins/moodle_importer", "gems/plugins/respondus_soap_endpoint"],
+      "plugins": ["moodle_converter", "moodle_importer", "moodle2_importer", "academic_benchmark_importer"]
+    }
+  }
+}

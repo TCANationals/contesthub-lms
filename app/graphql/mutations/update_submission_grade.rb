@@ -1,0 +1,54 @@
+# frozen_string_literal: true
+
+#
+# Copyright (C) 2022 - present Instructure, Inc.
+#
+# This file is part of Canvas.
+#
+# Canvas is free software: you can redistribute it and/or modify it under
+# the terms of the GNU Affero General Public License as published by the Free
+# Software Foundation, version 3 of the License.
+#
+# Canvas is distributed in the hope that it will be useful, but WITHOUT ANY
+# WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR
+# A PARTICULAR PURPOSE. See the GNU Affero General Public License for more
+# details.
+#
+# You should have received a copy of the GNU Affero General Public License along
+# with this program. If not, see <http://www.gnu.org/licenses/>.
+#
+
+class Mutations::UpdateSubmissionGrade < Mutations::BaseMutation
+  graphql_name "UpdateSubmissionsGrade"
+
+  argument :grading_revision, String, required: false
+  argument :score, Int, required: true
+  argument :submission_id, ID, required: true
+
+  field :grading_revision, String, null: true
+  field :submission, Types::SubmissionType, null: true
+
+  def resolve(input:)
+    submission = Submission.find(input[:submission_id])
+    errors = {}
+
+    if submission.grants_right?(current_user, :grade)
+      submission.with_grading_revision(input[:grading_revision]) do
+        submission.update(score: input[:score], grading_revision: SecureRandom.hex(16))
+      end
+    else
+      errors[submission.id.to_s] = "Not authorized to score Submission"
+    end
+
+    response = {}
+
+    if errors.empty?
+      response[:submission] = submission
+      response[:grading_revision] = submission.grading_revision
+    end
+    response[:errors] = errors if errors.any?
+    response
+  rescue Submission::StaleGradingRevision
+    validation_error("stale_grading_revision", attribute: "gradingRevision")
+  end
+end

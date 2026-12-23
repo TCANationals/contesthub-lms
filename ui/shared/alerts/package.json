@@ -1,0 +1,8 @@
+{
+  "name": "@canvas/alerts",
+  "private": true,
+  "version": "1.0.0",
+  "main": "./index.ts",
+  "author": "neme",
+  "owner": "FOO"
+}

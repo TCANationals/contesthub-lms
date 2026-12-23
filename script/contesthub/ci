@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+revision=$(git rev-parse --verify HEAD)
+base=${CONTESTHUB_RUBY_BASE:?Supply the prebuilt base image ID as sha256:...}
+[[ $base =~ ^sha256:[a-f0-9]{64}$ ]]
+name=canvas-ci-$(openssl rand -hex 10)
+local_base=contesthub-ruby-base:${base#sha256:}
+docker image tag "$base" "$local_base"
+source script/contesthub/sandbox
+check_sandbox "$local_base"
+# Check the vendored archives offline before installing public dependencies.
+git -c core.autocrlf=false archive "$revision" |
+  docker run --rm -i --network none --pull=never "$local_base" bash -ec '
+    cd /usr/src/app
+    tar -xf -
+    (cd vendor/contesthub/js && sha256sum --strict --quiet -c SHA256SUMS)
+    ruby script/contesthub/ruby_supply.rb verify
+  '
+trap 'docker rm -f "$name-db" "$name-redis" >/dev/null 2>&1 || :
+      docker network rm "$name" >/dev/null 2>&1 || :
+      docker image rm "$name-client" "$name-tests" >/dev/null 2>&1 || :' EXIT
+build() {
+  git -c core.autocrlf=false archive "$revision" | docker build --pull=false --build-arg "RUBY_BASE=$local_base" "$@" -
+}
+build -f build/contesthub.Dockerfile --target client -t "$name-client"
+docker run --rm --network none "$name-client" yarn test --maxWorkers=4 \
+  ui/engine/ ui/shared/avatar-dialog-view/react/__tests__/cropper.test.jsx \
+  ui/boot/initializers/__tests__/router.test.tsx ui/features/new_login/routes/__tests__/NewLoginRoutes.test.tsx \
+  ui/features/new_login/layouts/__tests__/LoginLayout.test.tsx ui/features/new_login/shared/__tests__/FooterLinks.test.tsx \
+  ui/shared/datetime/__tests__/format.test.js \
+  ui/features/assignments_show_student/react/components/AttemptType/__tests__/FileUpload{,1,2,3,3Extensions,3Webcam}.test.jsx \
+  ui/shared/{get-cookie,query,alerts,instui-bindings,error-boundary,generic-error-page,with-breakpoints}/ \
+  ui/features/dashboard/react/__tests__/DashboardHeader.test.jsx ui/shared/dashboard-card/react/__tests__/DashboardCard2.test.jsx
+build -f build/contesthub-test.Dockerfile -t "$name-tests"
+docker network create --internal "$name" >/dev/null
+run=(docker run --pull=never --network "$name" --security-opt no-new-privileges)
+export POSTGRES_PASSWORD=$(openssl rand -hex 32) ENCRYPTION_KEY=$(openssl rand -hex 64) JWT_KEY=$(openssl rand -hex 32)
+"${run[@]}" -d --name "$name-db" --network-alias postgres --tmpfs /var/lib/postgresql/data \
+  -e POSTGRES_PASSWORD -e POSTGRES_DB=canvas_test \
+  postgres:16@sha256:63e83b5a3dc36a917dccb76fe1bd2ac51f1ec9c1deb47ff20d4f04233bf6eae9 >/dev/null
+"${run[@]}" -d --name "$name-redis" --network-alias redis --tmpfs /data \
+  redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe >/dev/null
+timeout 45 docker exec "$name-db" bash -ec 'until pg_isready -h 127.0.0.1 -U postgres -d canvas_test -q; do sleep 1; done'
+docker run --pull=never --network "$name" --rm "${sandbox[@]}" \
+  -e POSTGRES_PASSWORD -e ENCRYPTION_KEY -e JWT_KEY "$name-tests"

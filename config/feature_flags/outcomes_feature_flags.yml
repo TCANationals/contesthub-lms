@@ -1,0 +1,14 @@
+---
+assignment_comment_library:
+  type: setting
+  state: hidden
+  applies_to: RootAccount
+  display_name: Comment Library
+  description: Allows users to save and search frequently used feedback in a library of comments to be used in SpeedGrader.
+  environments:
+    development:
+      state: on
+    test:
+      state: on
+    ci:
+      state: on

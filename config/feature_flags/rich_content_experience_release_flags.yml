@@ -1,0 +1,344 @@
+---
+authenticated_iframe_content:
+  state: hidden
+  display_name: 'Authenticated IFrame Content'
+  description: This flag changes the way RCE content is loaded in iframes to proxy the request through canvas.
+  applies_to: SiteAdmin
+
+auto_show_cc:
+  type: setting
+  state: allowed
+  display_name: Auto Show Closed Captions
+  description: |-
+    Automatically show closed captions in the user's current
+    language (if available) when playing canvas media.
+  applies_to: User
+
+block_editor:
+  applies_to: Account
+  state: disabled
+  display_name: Block Editor
+  description: |-
+    Enable the new block editor for the rich content editor.
+  beta: true
+
+block_template_editor:
+  applies_to: Account
+  state: disabled
+  display_name: Block Template Editor
+  description: |-
+    Surfaces the "Block Editor Templates - edit" permission in the permissions UI.
+    Users with this permission can create and edit block templates.
+  beta: true
+
+buttons_and_icons_root_account:
+  state: allowed
+  applies_to: RootAccount
+  display_name: RCE Icon Maker
+  description: |-
+    Manage a library of custom icons from the RCE.
+  environments:
+    development:
+      state: allowed_on
+    ci:
+      state: allowed_on
+    production:
+      state: hidden
+
+block_content_editor:
+  applies_to: Account
+  state: hidden
+  display_name: Block Content Editor
+  description: |-
+    Enable the new Block Content Editor for creating pages.
+  shadow: true
+
+block_content_editor_eap:
+  applies_to: Course
+  state: allowed
+  display_name: Block Content Editor EAP
+  description: |-
+    Enable the new Block Content Editor for creating pages in EAP. The flag is allowed only for root account admins.
+  visible_on: block_content_editor_flag_enabled
+  custom_transition_proc: only_admins_can_enable_block_content_editor_during_eap
+
+block_content_editor_toolbar_reorder:
+  applies_to: SiteAdmin
+  state: hidden
+  display_name: Block Content Editor Toolbar Reorder
+  description: |-
+    Enables the new reorder blocks functionality in the Block Content Editor toolbar.
+    When enabled, users can access a new popover to drag and reorder blocks within the editor.
+  shadow: true
+
+default_copyright_on_attachments:
+  applies_to: SiteAdmin
+  state: hidden
+  display_name: Default Copyright on Attachments
+  description: |-
+    Sets the default copyright for new attachments if the course requires copyright on files.
+  environments:
+    ci:
+      state: allowed_on
+    development:
+      state: allowed_on
+
+deprecate_uuid_in_files_api:
+  state: hidden
+  shadow: true
+  applies_to: RootAccount
+  display_name: Remove UUID from the response of the files API
+  description: This will remove the UUID from the response of the files API. This is an internal only field, and not sending it over the wire will be a network optimization.
+  environments:
+    development:
+      state: allowed_on
+    ci:
+      state: allowed_on
+
+disable_iframe_sandbox_file_show:
+  applies_to: RootAccount
+  state: hidden
+  shadow: true
+  display_name: Disable Iframe Sandbox at File Show
+  description: |-
+    Disable iframe sandboxing at file show.
+
+explicit_latex_typesetting:
+  state: hidden
+  display_name: Explicit LaTeX Typesetting
+  description: |-
+    Instead of typesetting LaTeX anywhere, only typeset LaTeX where
+    it is explicitly enabled.
+  applies_to: SiteAdmin
+
+file_verifiers_for_quiz_links:
+  state: allowed_on
+  shadow: true
+  display_name: Use file verifier authentication for New Quiz file links
+  description: |-
+    Links to Canvas files created in New Quizzes will always add file verifiers to allow authentication
+  applies_to: RootAccount
+  environments:
+    development:
+      state: allowed
+    ci:
+      state: allowed
+
+files_a11y_rewrite:
+  applies_to: SiteAdmin
+  state: hidden
+  display_name: Files a11y Rewrite
+  description: |-
+    Enables the new Files a11y Rewrite page.
+  environments:
+    development:
+      state: allowed_on
+    ci:
+      state: allowed_on
+
+files_a11y_rewrite_toggle:
+  applies_to: SiteAdmin
+  state: hidden
+  display_name: Files a11y Rewrite Toggle
+  description: |-
+    Allows users to switch to the old files ui when the Files A11y Rewrite flag is enabled.
+  environments:
+    development:
+      state: allowed_on
+    ci:
+      state: allowed_on
+
+files_a11y_folder_duplicates:
+  applies_to: SiteAdmin
+  state: hidden
+  display_name: Files A11y Folder Duplicates
+  description: |-
+    Enable duplicate folder detection and display within the same parent directory.
+  environments:
+    development:
+      state: allowed_on
+    ci:
+      state: allowed_on
+
+mcc_specific_error_message:
+  state: hidden
+  applies_to: SiteAdmin
+  display_name: 'Manually Created Courses Error Message'
+  description: |-
+    When enabled, provides a specific error message when users try to create or copy
+    a course in a restricted account and should use the Manually Created Courses sub-account instead.
+  environments:
+    ci:
+      state: allowed_on
+    development:
+      state: allowed_on
+
+permanent_page_links:
+  state: hidden
+  display_name: 'Permanent Page Links'
+  description: |-
+    When the title to a page is changed, old links to that page will link to the correct page.
+  applies_to: SiteAdmin
+  environments:
+    ci:
+      state: allowed_on
+    development:
+      state: allowed_on
+
+precise_link_replacements:
+  state: hidden
+  display_name: Precise link replacement on content migrations
+  description: |-
+    Apply link replacement logic to a select list of
+    elements only, as opposed to all texts
+  applies_to: SiteAdmin
+
+rce_a11y_resize:
+  state: hidden
+  applies_to: SiteAdmin
+  shadow: true
+  display_name: RCE Accessible Resize
+  description: |-
+    Enable the Rich Content Editor to resize editor's size in a way that is accessible.
+    This will allow users to resize editor without losing accessibility features.
+
+rce_find_replace:
+  state: hidden
+  display_name: Find and Replace RCE Plugin
+  description: |-
+    Enable a plugin which can find and replace content when editing in an RCE
+  applies_to: SiteAdmin
+  environments:
+    ci:
+      state: allowed_on
+    development:
+      state: allowed_on
+
+rce_transform_loaded_content:
+  state: hidden
+  display_name: Transform RCE Content on Load
+  description: |-
+    Transforms absolute URLs to relative URLs and removes extraneous attributes from RCE content on load.
+    Needed for the RCE to function fully in New Quizzes.
+  applies_to: RootAccount
+  environments:
+    development:
+      state: allowed_on
+    beta:
+      state: allowed_on
+    ci:
+      state: allowed_on
+
+reset_uuid_on_course_reset:
+  state: allowed_on
+  display_name: Reset UUID on Course Reset
+  description: |-
+    Reset the UUID of a course when it is reset.  This allows course restore to work better for New Quizzes.
+  applies_to: RootAccount
+
+safe_files_jti:
+  applies_to: SiteAdmin
+  state: allowed_on
+  shadow: true
+  display_name: Safe Files JTI
+  description: |-
+    Adds a one time use token when redirecting to the safe files domain.
+    This prevents replay attacks on the file download links.
+
+
+visibility_performance_improvements:
+  state: hidden
+  display_name: Selective Release Visibility Performance Improvements
+  description: |-
+    Improves performance of selective release visibility queries.
+  applies_to: SiteAdmin
+  environments:
+    ci:
+      state: allowed_on
+    development:
+      state: allowed_on
+
+n_plus_one_index_wiki_page_api:
+  state: hidden
+  display_name: Wiki Pages API N+1 Query Fix
+  description: |-
+    Eliminates N+1 queries in the wiki pages API index endpoint by preloading associations.
+  applies_to: SiteAdmin
+  environments:
+    ci:
+      state: allowed_on
+    development:
+      state: allowed_on
+
+a11y_checker:
+  applies_to: Account
+  state: hidden
+  display_name: Accessibility Checker Account EAP enabler
+  description: |-
+    Course level content accessibility report and remediation wizard.
+  shadow: true
+
+a11y_checker_eap:
+  applies_to: Course
+  state: allowed
+  display_name: Accessibility Checker EAP 2
+  description: |-
+    Enable the new Accessibility Checker in EAP. The flag is allowed only for Account Admins.
+  visible_on: a11y_checker_flag_enabled
+  custom_transition_proc: only_admins_can_enable_a11y_checker_during_eap
+
+a11y_checker_additional_resources:
+  applies_to: SiteAdmin
+  state: hidden
+  display_name: Accessibility Checker Additional Resources
+  description: |-
+    If enabled, the Accessibility checker will include additional resources during the course scan. It will include Announcements, Discussion Topics (Graded and Ungraded) and Syllabus.
+  shadow: true
+
+a11y_checker_close_issues:
+  applies_to: SiteAdmin
+  state: hidden
+  display_name: |-
+    Accessibility Checker: closing remediation
+  description: |-
+    Enable closing accessibility remediation on individual resources in the Course Accessibility Checker, excluding any remaining errors on them from statistics.
+  shadow: true
+
+a11y_checker_account_statistics:
+  applies_to: SiteAdmin
+  state: hidden
+  display_name: Accessibility Checker Account Statistics
+  description: |-
+    If enabled, the a11y statistics will start calculate on accounts where a11y_checker FF is enabled.
+  shadow: true
+
+a11y_checker_course_scan_conditional_resource_scan:
+  applies_to: SiteAdmin
+  state: hidden
+  display_name: Accessibility Checker Course Scan Conditional Resource Scan
+  description: |-
+    During a11y checker course scan, if enabled, resources will only be scanned if they have been updated since the last scan. When disabled, all resources within a course will be scanned regardless of update timestamps.
+  shadow: true
+
+a11y_checker_ga1:
+  applies_to: Account
+  state: hidden
+  display_name: Accessibility Checker
+  description: |-
+    Enable the new Accessibility Checker.
+
+a11y_checker_ga2_features:
+  applies_to: SiteAdmin
+  state: hidden
+  display_name: Accessibility Checker GA2 Features
+  description: |-
+    Enable the new Accessibility Checker GA2 Features.
+  shadow: true
+
+accessibility_automatic_scanning:
+  applies_to: RootAccount
+  state: hidden
+  display_name: Accessibility Checker Automatic Resource Scan
+  description: |-
+    Enable the new Accessibility Checker Automatic Resource Scan.
+  shadow: true

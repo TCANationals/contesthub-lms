@@ -1,0 +1,9 @@
+{
+  "plugins": [
+    "@instructure/i18nliner-canvas"
+  ],
+
+  "include": [
+    "ui"
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "enabledManagers": ["custom.regex"],
+  "automerge": false,
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Keep the ContestHub build, smoke and CI image pins together",
+      "managerFilePatterns": [
+        "/^script/contesthub/(build|ci|smoke)$/",
+        "/^build/contesthub(-base)?\\.Dockerfile$/",
+        "/^\\.github/workflows/frontend\\.yml$/"
+      ],
+      "matchStrings": [
+        "(?<depName>[a-z0-9./_-]+):(?<currentValue>[a-zA-Z0-9._-]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "Review scanner image digests against their annotated tags",
+      "managerFilePatterns": ["script/contesthub/scan"],
+      "matchStrings": [
+        "(?<depName>[a-z0-9./_-]+)@(?<currentDigest>sha256:[a-f0-9]{64})' +# (?<currentValue>v?[0-9.]+)"
+      ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "Track the object store image without running a floating tag",
+      "managerFilePatterns": ["script/contesthub/smoke", ".github/workflows/frontend.yml"],
+      "matchStrings": ["(?<depName>chainguard/minio)@(?<currentDigest>sha256:[a-f0-9]{64})"],
+      "currentValueTemplate": "latest",
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker"
+    }
+  ]
+}

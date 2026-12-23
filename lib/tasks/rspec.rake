@@ -1,0 +1,181 @@
+# frozen_string_literal: true
+
+unless Rails.env.production?
+
+  begin
+    require "rspec/core/rake_task"
+  rescue MissingSourceFile, LoadError
+    module Spec
+      module Rake
+        class SpecTask
+          include ::Rake::DSL
+
+          def initialize(name)
+            task name do
+              # if rspec-rails is a configured gem, this will output helpful material and exit ...
+              require File.expand_path(File.dirname(__FILE__) + "/../../config/environment")
+
+              # ... otherwise, do this:
+              raise <<~TEXT
+
+                #{"*" * 80}
+                *  You are trying to run an rspec rake task defined in
+                *  #{__FILE__},
+                *  but rspec can not be found in vendor/gems or system gems.
+                #{"*" * 80}
+              TEXT
+            end
+          end
+        end
+      end
+    end
+  end
+
+  Rake.application.instance_variable_get(:@tasks).delete("default")
+
+  task default: :spec
+
+  # Enhance the stats task to include spec statistics
+  Rake::Task.define_task(:stats) unless Rake::Task.task_defined?(:stats)
+  Rake::Task[:stats].enhance(["spec:statsetup"])
+
+  spec_files_attr = :pattern=
+  klass = RSpec::Core::RakeTask
+
+  desc "Run all specs in spec directory"
+  klass.new(:spec) do |t|
+    # you can also do SPEC_OPTS='-e "test name"' but this is a little easier I
+    # suppose.
+    if ENV["SINGLE_TEST"]
+      t.spec_opts += ["-e", %("#{ENV["SINGLE_TEST"]}")]
+    end
+    spec_files = FileList["spec/**/*_spec.rb"].exclude(%r{spec/selenium})
+    Gem.loaded_specs.each_value do |spec|
+      path = spec.full_gem_path
+      spec_canvas_path = File.expand_path(path + "/spec_canvas")
+      next unless File.directory?(spec_canvas_path)
+
+      spec_files << spec_canvas_path
+    end
+    if ENV["IN_MEMORY_DB"]
+      N_PROCESSES = [ENV["IN_MEMORY_DB"].to_i, 1].max
+      spec_files = spec_files.map { |x| Dir[x + "/[^selenium]**/*_spec.rb"] }.flatten.sort.in_groups_of(N_PROCESSES)
+      processes = []
+      Signal.trap "SIGINT", -> { Process.kill "-KILL", Process.getpgid(0) }
+      child = false
+      N_PROCESSES.times do |j|
+        pid = Process.fork
+        unless pid
+          child = true
+          t.send(spec_files_attr, spec_files.filter_map { |x| x[j] })
+          break
+        end
+        processes << pid
+      end
+      exit(Process.waitall.count { |ps| ps.last.exitstatus != 0 }) unless child
+    else
+      t.send(spec_files_attr, spec_files)
+    end
+  end
+
+  namespace :spec do
+    desc "Run all specs in spec directory, wiping the database first"
+    task :wipedb do
+      ENV["RAILS_ENV"] ||= "test"
+      Rake::Task["db:test:prepare"].execute
+      Rake::Task["spec"].execute
+    end
+
+    desc "Run non-selenium files in a single thread"
+    klass.new(:plugin_non_parallel) do |t|
+      require File.expand_path(File.dirname(__FILE__) + "/parallel_exclude")
+      t.send(spec_files_attr, Tasks::ParallelExclude::AVAILABLE_FILES)
+    end
+
+    klass.new(:selenium_non_parallel, :test_files) do |t, test_files|
+      t.rspec_opts = ["--format", "doc", "--tag non_parallel"]
+      t.send(spec_files_attr, test_files)
+    end
+
+    desc "Print Specdoc for all specs"
+    klass.new(:doc) do |t|
+      t.spec_opts = ["--format", "specdoc", "--dry-run"]
+      t.send(spec_files_attr, FileList["spec/**/*/*_spec.rb"])
+    end
+
+    %i[models services controllers views helpers lib selenium].each do |sub|
+      desc "Run the code examples in spec/#{sub}"
+      klass.new(sub) do |t|
+        t.spec_opts = ["--options", Shellwords.escape(Rails.root.join("spec/spec.opts"))]
+        t.send(spec_files_attr, FileList["spec/#{sub}/**/*_spec.rb"])
+      end
+    end
+
+    desc "Run non-Selenium specs with coverage"
+    klass.new(:coverage) do |t|
+      t.spec_opts = ["--options", Shellwords.escape(Rails.root.join("spec/spec.opts"))]
+      t.send(spec_files_attr, FileList["spec/**/*_spec.rb"].exclude(%r{spec/selenium}))
+    end
+
+    # Setup specs for stats
+    task :statsetup do
+      require "code_statistics_helper"
+
+      CodeStatisticsHelper.register_all_spec_directories
+    end
+
+    namespace :db do
+      namespace :fixtures do
+        desc "Load fixtures (from spec/fixtures) into the current environment's database.  Load specific fixtures using FIXTURES=x,y. Load from subdirectory in test/fixtures using FIXTURES_DIR=z."
+        task load: :environment do
+          ActiveRecord::Base.establish_connection(Rails.env)
+          base_dir = Rails.root.join("spec,fixtures")
+          fixtures_dir = ENV["FIXTURES_DIR"] ? base_dir.join(ENV["FIXTURES_DIR"]) : base_dir
+
+          require "active_record/fixtures"
+          (ENV["FIXTURES"] ? ENV["FIXTURES"].split(",").map { |f| fixtures_dir.join(f) } : Dir.glob(fixtures_dir.join("*.{yml,csv}"))).each do |fixture_file|
+            Fixtures.create_fixtures(File.dirname(fixture_file), File.basename(fixture_file, ".*"))
+          end
+        end
+      end
+    end
+
+    namespace :server do
+      daemonized_server_pid = Rails.root.join("tmp/pids/spec_server.pid").expand_path
+
+      desc "start spec_server."
+      task :start do
+        if File.exist?(daemonized_server_pid)
+          warn "spec_server is already running."
+        else
+          warn "Starting up spec_server ..."
+          FileUtils.mkdir_p("tmp/pids") unless test "d", "tmp/pids"
+          system("ruby", "script/spec_server", "--daemon", "--pid", daemonized_server_pid)
+        end
+      end
+
+      desc "stop spec_server."
+      task :stop do
+        if File.exist?(daemonized_server_pid)
+          warn "Shutting down spec_server ..."
+          system("kill", "-s", "TERM", File.read(daemonized_server_pid).strip) &&
+            File.delete(daemonized_server_pid)
+        else
+          warn "No server running."
+        end
+      end
+
+      desc "restart spec_server."
+      task restart: [:stop, :start]
+
+      desc "check if spec server is running"
+      task :status do
+        if File.exist?(daemonized_server_pid)
+          warn %{spec_server is running (PID: #{File.read(daemonized_server_pid).delete("\n")})}
+        else
+          warn "No server running."
+        end
+      end
+    end
+  end
+end

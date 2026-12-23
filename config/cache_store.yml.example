@@ -1,0 +1,17 @@
+# Optional overrides by environment. Production defaults to the shared Redis connection.
+development:
+  # cache_store: redis_cache_store
+  #
+  # # normally you'll want to define your redis servers in config/redis.yml and
+  # # not here, so that they are used for data as well as cache storage.
+  #
+  # # the only reason to define a server list here is if you want to use a
+  # # separate redis instance for cache and for data.
+  #
+  # url:
+  # - redis://localhost/0
+  # connect_timeout: 0.5
+  # circuit_breaker:
+  #   error_threshold: 1
+  #   error_timeout: 2
+  #

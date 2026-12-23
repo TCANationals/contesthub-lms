@@ -1,0 +1,222 @@
+# frozen_string_literal: true
+
+#
+# Copyright (C) 2011 - present Instructure, Inc.
+#
+# This file is part of Canvas.
+#
+# Canvas is free software: you can redistribute it and/or modify it under
+# the terms of the GNU Affero General Public License as published by the Free
+# Software Foundation, version 3 of the License.
+#
+# Canvas is distributed in the hope that it will be useful, but WITHOUT ANY
+# WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR
+# A PARTICULAR PURPOSE. See the GNU Affero General Public License for more
+# details.
+#
+# You should have received a copy of the GNU Affero General Public License along
+# with this program. If not, see <http://www.gnu.org/licenses/>.
+#
+module CC
+  module AssignmentResources
+    def add_assignments
+      # @user is nil if it's kicked off by the system, like a course template
+      relation = @user ? Assignments::ScopedToUser.new(@course, @user).scope : @course.active_assignments
+      relation.no_submittables.each do |assignment|
+        next unless export_object?(assignment)
+        next if @user && assignment.locked_for?(@user, check_policies: true)
+
+        title = assignment.title || I18n.t("course_exports.unknown_titles.assignment", "Unknown assignment")
+
+        unless assignment.can_copy?(@user)
+          add_error(I18n.t("course_exports.errors.assignment_is_locked", "The assignment \"%{title}\" could not be copied because it is locked.", title:))
+          next
+        end
+
+        begin
+          add_assignment(assignment)
+        rescue
+          add_error(I18n.t("course_exports.errors.assignment", "The assignment \"%{title}\" failed to export", title:), $!)
+        end
+      end
+    end
+
+    VERSION_1_3 = Gem::Version.new("1.3")
+
+    def add_assignment(assignment)
+      # Student Annotation assignments need to include the attachment they're using
+      add_item_to_export(assignment.annotatable_attachment) if assignment.annotated_document?
+      migration_id = create_key(assignment)
+
+      lo_folder = File.join(@export_dir, migration_id)
+      FileUtils.mkdir_p lo_folder
+
+      file_name = "#{assignment.title.to_url}.html"
+      path = File.join(lo_folder, file_name)
+      html_path = File.join(migration_id, file_name)
+
+      # Write the assignment description as an .html file
+      # That way at least the content of the assignment will appear
+      # for agents that support neither CC 1.3 nor Canvas assignments
+      File.open(path, "w") do |file|
+        file << @html_exporter.html_page(assignment.description || "", "Assignment: " + assignment.title)
+      end
+
+      if Gem::Version.new(@manifest.cc_version) >= VERSION_1_3
+        add_cc_assignment(assignment, migration_id, lo_folder, html_path)
+      else
+        add_canvas_assignment(assignment, migration_id, lo_folder, html_path)
+      end
+    end
+
+    def add_cc_assignment(assignment, migration_id, lo_folder, html_path)
+      File.open(File.join(lo_folder, CCHelper::ASSIGNMENT_XML), "w") do |assignment_file|
+        document = Builder::XmlMarkup.new(target: assignment_file, indent: 2)
+        document.instruct!
+
+        document.assignment("identifier" => migration_id,
+                            "xmlns" => CCHelper::ASSIGNMENT_NAMESPACE,
+                            "xmlns:xsi" => "http://www.w3.org/2001/XMLSchema-instance",
+                            "xsi:schemaLocation" => "#{CCHelper::ASSIGNMENT_NAMESPACE} #{CCHelper::ASSIGNMENT_XSD_URI}") do |a|
+          AssignmentResources.create_cc_assignment(a, assignment, migration_id, @html_exporter, @manifest)
+        end
+      end
+
+      xml_path = File.join(migration_id, CCHelper::ASSIGNMENT_XML)
+      @resources.resource(identifier: migration_id,
+                          type: CCHelper::ASSIGNMENT_TYPE,
+                          href: xml_path) do |res|
+        res.file(href: xml_path)
+      end
+
+      @resources.resource(identifier: migration_id + "_fallback",
+                          type: CCHelper::WEBCONTENT) do |res|
+        res.tag!("cpx:variant",
+                 identifier: migration_id + "_variant",
+                 identifierref: migration_id) do |var|
+          var.tag!("cpx:metadata")
+        end
+        res.file(href: html_path)
+      end
+    end
+
+    def add_canvas_assignment(assignment, migration_id, lo_folder, html_path)
+      assignment_file = File.new(File.join(lo_folder, CCHelper::ASSIGNMENT_SETTINGS), "w")
+      document = Builder::XmlMarkup.new(target: assignment_file, indent: 2)
+      document.instruct!
+
+      # Save all the meta-data into a canvas-specific xml schema
+      document.assignment("identifier" => migration_id,
+                          "xmlns" => CCHelper::CANVAS_NAMESPACE,
+                          "xmlns:xsi" => "http://www.w3.org/2001/XMLSchema-instance",
+                          "xsi:schemaLocation" => "#{CCHelper::CANVAS_NAMESPACE} #{CCHelper::XSD_URI}") do |a|
+        AssignmentResources.create_canvas_assignment(a, assignment, @manifest)
+      end
+      assignment_file.close
+
+      @resources.resource(
+        :identifier => migration_id,
+        "type" => CCHelper::LOR,
+        :href => html_path
+      ) do |res|
+        res.file(href: html_path)
+        res.file(href: File.join(migration_id, CCHelper::ASSIGNMENT_SETTINGS))
+      end
+    end
+
+    SUBMISSION_TYPE_MAP = {
+      "online_text_entry" => "html",
+      "online_url" => "url",
+      "online_upload" => "file"
+    }.freeze
+
+    def self.create_cc_assignment(node, assignment, migration_id, html_exporter, manifest = nil)
+      node.title(assignment.title)
+      node.text(html_exporter.html_content(assignment.description), texttype: "text/html")
+      if assignment.points_possible
+        node.gradable(assignment.graded?, points_possible: assignment.points_possible)
+      else
+        node.gradable(assignment.graded?)
+      end
+      node.submission_formats do |fmt|
+        assignment.submission_types.split(",").each do |st|
+          if (cc_type = SUBMISSION_TYPE_MAP[st])
+            fmt.format(type: cc_type)
+          end
+        end
+      end
+      node.extensions do |ext|
+        ext.assignment("identifier" => migration_id + "_canvas",
+                       "xmlns" => CCHelper::CANVAS_NAMESPACE,
+                       "xmlns:xsi" => "http://www.w3.org/2001/XMLSchema-instance",
+                       "xsi:schemaLocation" => "#{CCHelper::CANVAS_NAMESPACE} #{CCHelper::XSD_URI}") do |a|
+          AssignmentResources.create_canvas_assignment(a, assignment, manifest)
+        end
+      end
+    end
+
+    def self.create_canvas_assignment(node, assignment, manifest = nil)
+      key_generator = manifest || CCHelper
+      node.title assignment.title
+      node.time_zone_edited assignment.time_zone_edited unless assignment.time_zone_edited.blank?
+      node.due_at CCHelper.ims_datetime(assignment.due_at, nil)
+      node.lock_at CCHelper.ims_datetime(assignment.lock_at, nil)
+      node.unlock_at CCHelper.ims_datetime(assignment.unlock_at, nil)
+      if manifest && manifest.try(:user).present?
+        node.module_locked assignment.locked_by_module_item?(manifest.user, deep_check_if_needed: true).present?
+      end
+      node.all_day_date CCHelper.ims_date(assignment.all_day_date) if assignment.all_day_date
+      node.assignment_group_identifierref key_generator.create_key(assignment.assignment_group) if assignment.assignment_group && (!manifest || manifest.export_object?(assignment.assignment_group))
+      if assignment.grading_standard && !(Account.site_admin.feature_enabled?(:archived_grading_schemes) && !assignment.grading_standard.active?)
+        if assignment.grading_standard.context == assignment.context
+          node.grading_standard_identifierref key_generator.create_key(assignment.grading_standard) if !manifest || manifest.export_object?(assignment.grading_standard)
+        else
+          node.grading_standard_external_identifier assignment.grading_standard.id
+        end
+      end
+      node.workflow_state assignment.workflow_state
+      if assignment.rubric
+        assoc = assignment.active_rubric_association? ? assignment.rubric_association : nil
+        node.rubric_identifierref key_generator.create_key(assignment.rubric)
+        node.rubric_use_for_grading assoc.use_for_grading
+        node.rubric_hide_points !!assoc.hide_points
+        node.rubric_hide_score_total !!assoc.hide_score_total
+        if assoc.summary_data && assoc.summary_data[:saved_comments]
+          node.saved_rubric_comments do |sc_node|
+            assoc.summary_data[:saved_comments].each_pair do |key, vals|
+              vals.each do |val|
+                sc_node.comment(criterion_id: key) { |a| a << val }
+              end
+            end
+          end
+        end
+      end
+      node.quiz_identifierref key_generator.create_key(assignment.quiz) if assignment.quiz
+      node.allowed_extensions assignment.allowed_extensions&.join(",")
+      node.has_group_category assignment.has_group_category?
+      node.group_category assignment.group_category.try :name if assignment.group_category
+      atts = %i[points_possible
+                grading_type
+                all_day
+                submission_types
+                position
+                grade_group_students_individually
+                freeze_on_copy
+                omit_from_final_grade
+                hide_in_gradebook
+                only_visible_to_overrides
+                allowed_attempts]
+      atts.each do |att|
+        node.tag!(att, assignment.send(att)) if assignment.send(att) == false || assignment.send(att).present?
+      end
+
+      if assignment.post_policy.present?
+        node.post_policy { |policy| policy.post_manually(assignment.post_policy.post_manually?) }
+      end
+
+      if assignment.annotated_document? && assignment.annotatable_attachment
+        node.annotatable_attachment_migration_id(key_generator.create_key(assignment.annotatable_attachment))
+      end
+    end
+  end
+end
