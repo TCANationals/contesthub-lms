@@ -59,6 +59,7 @@ module Importers
           callback:,
           logger:,
           migration_id_map: migration.attachment_path_id_lookup,
+          fail_on_error: migration.for_common_cartridge?,
         }
         unzipper = UnzipAttachment.new(unzip_opts)
         migration.update_import_progress(1.0)

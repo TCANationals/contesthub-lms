@@ -51,6 +51,7 @@ class UnzipAttachment
     @valid_paths = opts[:valid_paths]
     @logger ||= opts[:logger]
     @migration_id_map = opts[:migration_id_map] || {}
+    @fail_on_error = opts[:fail_on_error]
 
     raise ArgumentError, "Must provide a context." unless context&.is_a_context?
     raise ArgumentError, "Must provide a filename." unless filename
@@ -87,7 +88,7 @@ class UnzipAttachment
   # /tmp/some_file.txt20091012-16997-383kbv-0
   # The context will get the contents of this file added to a new attachment called 'Some file.txt'
   # added to the root_folder/some_entry folder in the database
-  # Tempfile will unlink its new file as soon as f is garbage collected.
+  # Each extracted file is removed as soon as its attachment has been stored.
   def process
     Folder.reset_path_lookups!
     with_unzip_configuration do
@@ -113,6 +114,8 @@ class UnzipAttachment
         begin
           folder = Folder.assert_path(folder_name, @context)
         rescue ActiveRecord::StatementInvalid => e
+          raise if @fail_on_error
+
           @logger&.warn "Couldn't create sub-folder #{folder_name}: #{e.message}"
           not_created_folders << folder_name
           next
@@ -123,7 +126,7 @@ class UnzipAttachment
         # Hyphenate the path.  So, /some/file/path becomes some-file-path
         # Since Tempfile guarantees that the names are unique, we don't
         # have to worry about what this name actually is.
-        Tempfile.open do |f|
+        Tempfile.create do |f|
           file_size = 0
           sha512 = entry.extract(f.path, overwrite: true) do |bytes|
             file_size += bytes
@@ -134,11 +137,10 @@ class UnzipAttachment
           attachment = attach(f.path, entry, folder, sha512, migration_id:)
           id_positions[attachment.id] = path_positions[entry.name]
         rescue Attachment::OverQuotaError
-          f.unlink
           raise
-        rescue ActiveRecord::StatementInvalid => e
-          @logger&.warn "Couldn't create file #{display_name}: #{e.message}"
         rescue => e
+          raise if @fail_on_error
+
           @logger&.warn "Couldn't unzip archived file #{display_name}: #{e.message}"
         end
       end
@@ -164,14 +166,6 @@ class UnzipAttachment
   end
 
   def attach(path, entry, folder, md5, migration_id: nil)
-    FileInContext.attach(context,
-                         path,
-                         display_name: display_name(entry.name),
-                         folder:,
-                         explicit_filename: File.split(entry.name).last,
-                         md5:,
-                         migration_id:)
-  rescue
     FileInContext.attach(context,
                          path,
                          display_name: display_name(entry.name),

@@ -36,6 +36,16 @@ if ENV.fetch("S3_CHECK") == "upload"
   copy = attachment.clone_for(Account.default.courses.create!(name: "Storage copy"))
   copy.save!
   abort "Anonymous read allowed" unless http.get(URI(object.public_url).request_uri).code == "403"
+  # A cartridge import holds the course lock until after extraction cleans up.
+  Dir.mktmpdir do |dir|
+    filename = File.join(dir, "resources.zip")
+    Zip::File.open(filename, create: true) do |zip|
+      zip.get_output_stream("welcome.txt") { |out| out.write("Welcome to the contest") }
+    end
+    course.with_lock do
+      UnzipAttachment.new(course:, filename:, fail_on_error: true).process
+    end
+  end
   signed = URI(object.presigned_url(:get, expires_in: 2))
   result = http.get(signed.request_uri)
   abort "Signed download failed" unless result.code == "200" && result.body == payload
@@ -50,4 +60,6 @@ else
     file
   end
   abort "Lost attachment link" unless copy.root_attachment_id == original.id
+  welcome = original.context.attachments.active.find_by!(display_name: "welcome.txt")
+  abort "Lost imported file" unless welcome.open(integrity_check: true).read == "Welcome to the contest"
 end

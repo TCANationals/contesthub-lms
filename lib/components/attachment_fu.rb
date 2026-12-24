@@ -555,19 +555,9 @@ module AttachmentFu # :nodoc:
         #   attachment_options[:thumbnails].each { |suffix, size| create_or_update_thumbnail(temp_file, suffix, *size) }
         # end
 
-        # In normal attachment upload usage, the only transaction we should
-        # be inside is the AR#save transaction. If that's the case, defer
-        # the upload and callbacks until after the transaction commits. If
-        # the upload fails, that will leave this attachment in an
-        # unattached state, but that's already the case in other error
-        # situations as well.
-        #
-        # If there is no transaction, or more than one transaction, then
-        # just upload immediately. This can happen if
-        # after_process_attachment is called directly, or if we're inside
-        # an rspec test run (which is wrapped in an outer transaction).
-        # It can also happen if somebody explicitly uploads file data
-        # inside a .transaction block, which we normally shouldn't do.
+        # Canvas::UploadedFile borrows a caller-owned path. Archive extraction
+        # removes it before the outer course transaction commits, so finish
+        # storage while the path is valid and let failures abort the import.
         save_and_callbacks = proc do
           save_to_storage
           @temp_paths.clear
@@ -576,7 +566,7 @@ module AttachmentFu # :nodoc:
           run_callbacks(:save_and_attachment_processing)
         end
 
-        if Rails.env.test?
+        if temp_paths.first.is_a?(Canvas::UploadedFile) || Rails.env.test?
           save_and_callbacks.call
         else
           self.class.connection.after_transaction_commit(&save_and_callbacks)
