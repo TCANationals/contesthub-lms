@@ -116,14 +116,6 @@ module HealthChecks
         end
       end
 
-      if MathMan.use_for_svg?
-        ret[:mathman] = lambda do
-          CanvasHttp
-            .get(MathMan.url_for(latex: "x", target: :svg))
-            .is_a?(Net::HTTPSuccess)
-        end
-      end
-
       ret
     end
 

@@ -28,7 +28,7 @@ import {useScope as createI18nScope} from '@canvas/i18n'
 import GradingPeriodsHelper from '@canvas/grading/GradingPeriodsHelper'
 import * as tz from '@instructure/moment-utils'
 import numberHelper from '@canvas/i18n/numberHelper'
-import PandaPubPoller from '@canvas/panda-pub-poller'
+import poll from '@canvas/backbone/poll'
 
 const I18n = createI18nScope('models_Assignment')
 
@@ -890,23 +890,10 @@ Assignment.prototype.pollUntilFinishedLoading = function (interval) {
   }
 }
 
-Assignment.prototype.pollUntilFinished = function (interval, isFinished) {
-  // TODO: implement pandapub streaming updates
-  const poller = new PandaPubPoller(
-    interval,
-    interval * 5,
-    (function (_this) {
-      return function (done) {
-        return _this.fetch().always(function () {
-          done()
-          if (!isFinished()) {
-            return poller.stop()
-          }
-        })
-      }
-    })(this),
-  )
-  return poller.start()
+Assignment.prototype.pollUntilFinished = function (interval, isProcessing) {
+  poll(interval, (next, stop) => {
+    this.fetch().always(() => (isProcessing() ? next() : stop()))
+  })
 }
 
 Assignment.prototype.isOnlyVisibleToOverrides = function (override_flag) {

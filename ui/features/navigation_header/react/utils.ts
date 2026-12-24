@@ -25,7 +25,6 @@ export type ActiveTray =
   | 'courses'
   | 'dashboard'
   | 'groups'
-  | 'help'
   | 'history'
   | 'profile'
 
@@ -47,8 +46,6 @@ export function getTrayLabel(type: string | null) {
       return I18n.t('Admin tray')
     case 'profile':
       return I18n.t('Profile tray')
-    case 'help':
-      return I18n.t('%{title} tray', {title: window.ENV.help_link_name})
     case 'history':
       return I18n.t('Recent History tray')
     default:

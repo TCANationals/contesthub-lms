@@ -174,7 +174,6 @@ class ErrorsController < ApplicationController
         report.data["user_roles"] = reporter.roles(@domain_root_account).join(",")
       end
       report.save
-      report.delay.send_to_external
     rescue => e
       @exception = e
       Canvas::Errors.capture(

@@ -25,7 +25,6 @@ class WikiPagesController < ApplicationController
 
   before_action :get_wiki_page, except: [:front_page]
   before_action :set_front_page, only: [:front_page]
-  before_action :set_pandapub_read_token
   before_action :set_js_rights
   before_action :set_js_wiki_data
   before_action :rce_js_env, only: %i[edit index new]
@@ -43,18 +42,6 @@ class WikiPagesController < ApplicationController
 
   def js_rights
     [:wiki, :page]
-  end
-
-  def set_pandapub_read_token
-    if @page&.grants_right?(@current_user, session, :read) && CanvasPandaPub.enabled?
-      channel = "/private/wiki_page/#{@page.global_id}/update"
-      js_env({
-               WIKI_PAGE_PANDAPUB: {
-                 CHANNEL: channel,
-                 TOKEN: CanvasPandaPub.generate_token(channel, read: true)
-               }
-             })
-    end
   end
 
   def set_front_page

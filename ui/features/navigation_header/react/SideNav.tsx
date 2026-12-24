@@ -18,7 +18,6 @@
 
 import React, {useCallback, useEffect, useLayoutEffect, useReducer, useState} from 'react'
 import {SideNavBar} from '@instructure/ui-side-nav-bar'
-import {Badge} from '@instructure/ui-badge'
 import {CloseButton} from '@instructure/ui-buttons'
 import {Spinner} from '@instructure/ui-spinner'
 import {Tray} from '@instructure/ui-tray'
@@ -31,25 +30,18 @@ import {
   IconClockLine,
   IconCoursesLine,
   IconDashboardLine,
-  IconFolderLine,
   IconHomeLine,
-  IconInfoLine,
-  IconLifePreserverLine,
-  IconQuestionLine,
-  IconSettingsLine,
 } from '@instructure/ui-icons'
-import {AccessibleContent, ScreenReaderContent} from '@instructure/ui-a11y-content'
+import {ScreenReaderContent} from '@instructure/ui-a11y-content'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
-import {getUnreadCount} from './queries/unreadCountQuery'
+import {useMutation, useQueryClient} from '@tanstack/react-query'
 import {
   getActiveItem,
   getTrayLabel,
   getTrayPortal,
   sideNavReducer,
 } from './utils'
-import {getSettingAsync, setSetting} from '@canvas/settings-query/react/settingsQuery'
-import {sessionStoragePersister} from '@canvas/query'
+import {setSetting} from '@canvas/settings-query/react/settingsQuery'
 
 const I18n = createI18nScope('sidenav')
 
@@ -58,14 +50,6 @@ const GroupsTray = React.lazy(() => import('./trays/GroupsTray'))
 const AccountsTray = React.lazy(() => import('./trays/AccountsTray'))
 const ProfileTray = React.lazy(() => import('./trays/ProfileTray'))
 const HistoryTray = React.lazy(() => import('./trays/HistoryTray'))
-const HelpTray = React.lazy(() => import('./trays/HelpTray'))
-
-export const InformationIconEnum = {
-  INFORMATION: 'information',
-  FOLDER: 'folder',
-  COG: 'cog',
-  LIFE_SAVER: 'lifepreserver',
-}
 
 const defaultActiveItem = getActiveItem()
 
@@ -121,26 +105,6 @@ const SideNav: React.FC = () => {
   let logoUrl = null
   const queryClient = useQueryClient()
   const isK5User = window.ENV.K5_USER
-  const helpIcon = window.ENV.help_link_icon
-
-  const getHelpIcon = (): JSX.Element => {
-    switch (helpIcon) {
-      case InformationIconEnum.INFORMATION:
-        return <IconInfoLine data-testid="HelpInfo" />
-      case InformationIconEnum.FOLDER:
-        return <IconFolderLine data-testid="HelpFolder" />
-      case InformationIconEnum.COG:
-        return <IconSettingsLine data-testid="HelpCog" />
-      case InformationIconEnum.LIFE_SAVER:
-        return <IconLifePreserverLine data-testid="HelpLifePreserver" />
-      default:
-        return <IconQuestionLine data-testid="HelpQuestion" />
-    }
-  }
-  const countsEnabled = Boolean(
-    window.ENV.current_user_id && !window.ENV.current_user?.fake_student,
-  )
-
   const brandConfig =
     (window.ENV.active_brand_config as {
       variables: {'ic-brand-header-image': string}
@@ -149,21 +113,6 @@ const SideNav: React.FC = () => {
     const variables = brandConfig.variables
     logoUrl = variables['ic-brand-header-image']
   }
-
-  const {data: releaseNotesBadgeDisabled} = useQuery({
-    queryKey: ['settings', 'release_notes_badge_disabled'],
-    queryFn: getSettingAsync,
-    enabled: countsEnabled && ENV.FEATURES.embedded_release_notes,
-    persister: sessionStoragePersister.persisterFn,
-  })
-
-  const {data: unreadReleaseNotesCount} = useQuery({
-    queryKey: ['unread_count', 'release_notes'],
-    queryFn: getUnreadCount,
-    staleTime: 24 * 60 * 60 * 1000, // 24 hours
-    enabled: countsEnabled && ENV.FEATURES.embedded_release_notes && !releaseNotesBadgeDisabled,
-    persister: sessionStoragePersister.persisterFn,
-  })
 
   useLayoutEffect(() => {
     const collapseDiv = document.querySelectorAll('[aria-label="Main navigation"]')[0]
@@ -319,45 +268,6 @@ const SideNav: React.FC = () => {
             }}
             minimized={collapseSideNav}
           />
-
-          <SideNavBar.Item
-            id="help-tray"
-            icon={
-              <Badge
-                count={unreadReleaseNotesCount}
-                formatOutput={(count: string) =>
-                  (unreadReleaseNotesCount || 0) > 0 && !releaseNotesBadgeDisabled ? (
-                    <AccessibleContent
-                      alt={I18n.t(
-                        {
-                          one: 'One unread release note.',
-                          other: '%{count} unread release notes.',
-                        },
-                        {count},
-                      )}
-                    >
-                      {count}
-                    </AccessibleContent>
-                  ) : (
-                    ''
-                  )
-                }
-              >
-                {getHelpIcon()}
-              </Badge>
-            }
-            label={I18n.t('Help')}
-            onClick={event => {
-              event.preventDefault()
-              handleActiveTray('help', true)
-            }}
-            selected={selectedNavItem === 'help'}
-            data-selected={selectedNavItem === 'help'}
-            themeOverride={{
-              fontWeight: 400,
-            }}
-            minimized={collapseSideNav}
-          />
         </SideNavBar>
         <Tray
           key={activeTray}
@@ -407,11 +317,6 @@ const SideNav: React.FC = () => {
                 {activeTray === 'groups' && <GroupsTray />}
                 {activeTray === 'profile' && <ProfileTray />}
                 {activeTray === 'history' && <HistoryTray />}
-                {activeTray === 'help' && (
-                  <HelpTray
-                    closeTray={() => dispatch({type: 'SET_IS_TRAY_OPEN', payload: false})}
-                  />
-                )}
               </React.Suspense>
             </div>
           </div>

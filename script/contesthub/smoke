@@ -98,9 +98,9 @@ timeout 120 docker exec "$name-web" bash -ec '
     [[ $path == /* ]]
     request "$path" >/tmp/asset && test -s /tmp/asset || exit 1
   done </tmp/assets
-  echo "Checking login and source offer"
+  echo "Checking login"
   request /login/canvas >/tmp/login
-  grep -Fq "/contesthub-$(cat VERSION).tar.gz" /tmp/login
+  grep -Fq "id=\"login_form\"" /tmp/login
   if grep -Eq "By Instructure|ic-Login-footer__logo-link|ic-app-footer" /tmp/login; then exit 1; fi
 '
 docker exec "$name-web" bundle exec rails runner 'abort "Signing keys not shared" unless CanvasSecurity::ServicesJwt::KeyStorage.present_key.fetch("kid") == Setting.get("signing_key_probe", nil)'

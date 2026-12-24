@@ -25,7 +25,7 @@ import DateGroupCollection from '@canvas/date-group/backbone/collections/DateGro
 import {useScope as createI18nScope} from '@canvas/i18n'
 import '@canvas/jquery/jquery.ajaxJSON'
 import '@canvas/jquery/jquery.instructure_misc_helpers'
-import PandaPubPoller from '@canvas/panda-pub-poller'
+import poll from '@canvas/backbone/poll'
 
 const I18n = createI18nScope('modelsQuiz')
 
@@ -260,17 +260,10 @@ export default class Quiz extends Backbone.Model {
   pollUntilFinished(interval, isProcessing) {
     const course_id = this.get('course_id')
     const id = this.get('id')
-    const poller = new PandaPubPoller(interval, interval * 5, done => {
-      this.fetch({
-        url: `/api/v1/courses/${course_id}/assignments/${id}?result_type=Quiz`,
-      }).always(() => {
-        done()
-        if (!isProcessing()) {
-          return poller.stop()
-        }
-      })
+    const url = `/api/v1/courses/${course_id}/assignments/${id}?result_type=Quiz`
+    poll(interval, (next, stop) => {
+      this.fetch({url}).always(() => (isProcessing() ? next() : stop()))
     })
-    poller.start()
   }
 
   multipleDueDates() {

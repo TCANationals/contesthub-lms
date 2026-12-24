@@ -73,8 +73,6 @@ jobs:
         run: bash script/contesthub/ci
       - name: Build, smoke-test and scan the release image
         if: github.event_name == 'release'
-        env:
-          CONTESTHUB_RELEASE_DIR: ${{ runner.temp }}/release
         run: |
           docker pull chainguard/minio@sha256:bfa661bc333439608b9b8c84e97db9c9129345c03f200de971f75ab80f97f01b
           image=contesthub:release

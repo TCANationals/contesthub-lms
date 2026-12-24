@@ -366,13 +366,7 @@ module ApplicationHelper
     global_inst_object = { environment: Rails.env }
 
     global_inst_object[:allowMediaComments] = true if @current_user && @context.try_rescue(:allow_media_comments?)
-    {
-      logPageViews: !@body_class_no_headers,
-      pandaPubSettings: CanvasPandaPub::Client.config.try(:slice, "push_url", "application_id")
-    }.each do |key, value|
-      # dont worry about keys that are nil or false because in javascript: if (INST.featureThatIsUndefined ) { //won't happen }
-      global_inst_object[key] = value if value
-    end
+    global_inst_object[:logPageViews] = true unless @body_class_no_headers
 
     global_inst_object
   end

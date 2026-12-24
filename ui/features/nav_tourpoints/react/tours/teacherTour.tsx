@@ -28,7 +28,7 @@ const I18n = createI18nScope('TourPoints')
 
 export default [
   {
-    selector: '#global_nav_help_link',
+    selector: '#global_nav_dashboard_link',
     content: () => (
       <section>
         {/* Hide the overlay on the first step. */}

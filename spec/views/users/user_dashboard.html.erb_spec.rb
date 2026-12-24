@@ -28,8 +28,7 @@ describe "users/user_dashboard" do
     expect(rendered).to include("Welcome to Canvas!", "Information")
   end
 
-  it "offers the deployed source without the Instructure footer" do
-    allow(Canvas).to receive(:revision).and_return("abc123")
+  it "omits the Instructure footer" do
     course_with_student
     view_context(@course, @user)
     assign(:courses, [@course])
@@ -40,7 +39,6 @@ describe "users/user_dashboard" do
     assign(:stream_items, [])
 
     render "users/user_dashboard"
-    expect(rendered).to include('href="/contesthub-abc123.tar.gz"')
     expect(rendered).not_to include("ic-app-footer", "By Instructure")
   end
 

@@ -16,7 +16,6 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import HelpDialog from '@canvas/help-dialog'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {Avatar} from '@instructure/ui-avatar'
 import {IconButton} from '@instructure/ui-buttons'
@@ -30,7 +29,6 @@ import {
   IconGroupLine,
   IconHomeLine,
   IconLockLine,
-  IconQuestionLine,
   IconXLine,
 } from '@instructure/ui-icons'
 import {Link} from '@instructure/ui-link'
@@ -223,27 +221,6 @@ export default function MobileGlobalMenu(props: Props) {
           >
             <View as="div" margin="0 0 0 xx-large">
               <HistoryList />
-            </View>
-          </ToggleDetails>
-        </List.Item>
-
-        <List.Item>
-          <ToggleDetails
-            iconPosition="end"
-            fluidWidth={true}
-            summary={
-              <Flex>
-                <Flex.Item width="3rem">
-                  <IconQuestionLine inline={false} size="small" color="brand" />
-                </Flex.Item>
-                <Flex.Item>
-                  <Text color="brand">{window.ENV.help_link_name || I18n.t('Help')}</Text>
-                </Flex.Item>
-              </Flex>
-            }
-          >
-            <View as="div" margin="0 0 0 xx-large">
-              <HelpDialog onFormSubmit={props.onDismiss} />
             </View>
           </ToggleDetails>
         </List.Item>

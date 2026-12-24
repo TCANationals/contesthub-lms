@@ -28,7 +28,6 @@ import {getTrayLabel, getTrayPortal} from './utils'
 import useHoverIntent from './hooks/useHoverIntent'
 import coursesQuery from './queries/coursesQuery'
 import groupsQuery from './queries/groupsQuery'
-import NavigationBadges from './NavigationBadges'
 import profileQuery from './queries/profileQuery'
 import getAccounts from '@canvas/api/accounts/getAccounts'
 import {queryClient} from '@canvas/query'
@@ -40,13 +39,11 @@ const GroupsTray = React.lazy(() => import('./trays/GroupsTray'))
 const AccountsTray = React.lazy(() => import('./trays/AccountsTray'))
 const ProfileTray = React.lazy(() => import('./trays/ProfileTray'))
 const HistoryTray = React.lazy(() => import('./trays/HistoryTray'))
-const HelpTray = React.lazy(() => import('./trays/HelpTray'))
 
 const accountsNavLink = document.querySelector(`#global_nav_accounts_link`)
 const coursesNavLink = document.querySelector(`#global_nav_courses_link`)
 const groupsNavLink = document.querySelector(`#global_nav_groups_link`)
 const profileNavLink = document.querySelector(`#global_nav_profile_link`)
-// const helpNavLink = document.querySelector(`#global_nav_help_link`)
 
 const ACTIVE_ROUTE_REGEX =
   /^\/(courses|groups|accounts|grades|profile)|^#history/
@@ -60,10 +57,9 @@ type ActiveItem =
   | 'groups'
   | 'profile'
   | 'history'
-  | 'help'
   | null
 
-const itemsWithResources = ['courses', 'groups', 'accounts', 'profile', 'history', 'help'] as const
+const itemsWithResources = ['courses', 'groups', 'accounts', 'profile', 'history'] as const
 
 function noop() {}
 
@@ -233,12 +229,10 @@ const Navigation = () => {
               {type === 'accounts' && <AccountsTray />}
               {type === 'profile' && <ProfileTray />}
               {type === 'history' && <HistoryTray />}
-              {type === 'help' && <HelpTray closeTray={closeTray} />}
             </React.Suspense>
           </div>
         </div>
       </Tray>
-      <NavigationBadges />
     </>
   )
 }

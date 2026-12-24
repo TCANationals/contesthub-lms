@@ -6373,7 +6373,6 @@ es:
   base_model_f6ab4f09: "Modelo base"
   base_role_type_a9cc892d: base_role_type
   base_type_e2840170: "Tipo de base"
-  base_url_for_mathman_service_bdd4b10b: "URL base para el servicio  MathMan"
   based_on_basedon_d6e4f4d7: "Basado en lo siguiente: %{basedOn}"
   based_on_mastery_path_results_this_assignment_may__b67f49bd: "Según los resultados del camino hacia el dominio, esta tarea no puede asignarse a este estudiante."
   based_on_what_if_scores_the_new_total_is_now_grade_d223be10: "Según las puntuaciones \"qué pasa si\", ahora el total nuevo es %{grade}"
@@ -7706,8 +7705,6 @@ es:
   canvas_student_id_c74f57bf: canvas_student_id
   canvas_support_center_6bd07a43: "Centro de ayuda de Canvas"
   canvas_thinks_response_is_valid_8cc4a67d: "Canvas cree que la respuesta es válida"
-  canvas_ticketing_email_connector_27e253ae: "Conector de correo electrónico de emisión de boletos de Canvas"
-  canvas_ticketing_web_post_connector_11158897: "Conector de publicación de la red de emisión de boletos de Canvas"
   canvas_user_id_4c18b78a: canvas_user_id
   canvas_user_id_caf65ef5: "Identificación de usuario de Canvas"
   canvas_will_enroll_count_users_as_a_role_in_the_se_4a1c522e: 
@@ -27453,12 +27450,6 @@ es:
       labels: 
         api_key: "Clave API de Crocodoc"
         disable_polling: "Desactivar el sondeo para el estado del documento"
-    custom_ticketing_email_settings: 
-      labels: 
-        email_address: "dirección de correo electrónico para enviar el reporte de errores a (something@example.com)"
-    custom_ticketing_web_post_settings: 
-      labels: 
-        endpoint_uri: "URI para PUBLICAR datos a (https://www.somewhere.com/endpoint/path)"
     diigo: 
       description: "Integración con Diigo"
       name: Diigo
@@ -27735,9 +27726,6 @@ es:
         download_url: "URL de descarga del navegador LockDown"
         plugin_enabled: Habilitado
         use_lti_tool: "Utilice la herramienta LTI para gestionar la configuración de la prueba del navegador LockDown (necesario para el monitor)"
-    mathman: 
-      description: "Un simple microservicio que convierte las fórmulas de LaTex a MathML y SVG"
-      name: MathMan
     med_cornell_export: 
       labels: 
         password: "Contraseña para autenticación"
@@ -27754,16 +27742,6 @@ es:
         application_secret: "Secreto de la aplicación"
     notices: 
       settings_updated: "Configuraciones del complemento actualizado con éxito."
-    panda_pub_settings: 
-      description: "PandaPub es un servicio de mensajería pub/sub que, una vez configurado, permite a algunas partes de Canvas recibir notificaciones de eventos en vez de comprobar cambios."
-      labels: 
-        application_id: "Identificador de la aplicación"
-        base_url: "URL base"
-        key_id: "Identificador clave"
-        key_secret: "Secreto clave"
-    pandapub: 
-      description: "Servicio pub/sub"
-      name: PandaPub
     pv4: 
       description: "4 vistas de la página"
     pv4_settings: 
@@ -27803,10 +27781,6 @@ es:
         minimum_rows_for_parallel: "Cantidad de filas mínimas en una importación del SIS antes de usar procesamiento paralelo"
         parallelism: "Número de procesadores del trabajo para usar en el procesamiento de importaciones del SIS en paralelos"
         queue_for_parallel_jobs: "Lista de trabajos a usarse para trabajos paralelos (en blanco como predeterminado)"
-    ticketing_system_settings: 
-      description: "Configuración del sistema de emisión de boletos"
-      labels: 
-        type: "Tipo de sistema de emisión de boletos"
     twitter: 
       description: "Notificaciones de Twitter"
     twitter_settings: 
@@ -31680,7 +31654,6 @@ es:
   salesforce_account_id_eb5c78ad: "ID de la cuenta de Salesforce"
   salesforce_has_a_different_login_host_for_sanbox_a_2d878ae9: "Salesforce tiene un host de acceso diferente para las cuentas de sandbox del de las cuentas de producción, por lo que si usted está utilizando un sandbox de Salesforce y no marca esta casilla no podrá autenticar (y esto funciona a la inversa también, si usted tiene una cuenta de producción y usted MARCA esta casilla no autenticará)"
   salesforce_project_id_5d341843: "Id. de proyecto de Salesforce"
-  salesforce_ticketing_webtocase_connector_80f75716: "Conector de WebToCase de emisión de boletos de Salesforce"
   salmon_7d4b70d4: Salmón
   same_as_latest_revision_e0d73515: "Igual que la última revisión"
   same_value_as_canvas_url__c_will_probably_be_going_37027686: "El mismo valor que Canvas_URL__c', probablemente desaparecerá pronto"
@@ -31766,7 +31739,6 @@ es:
   saving_theme_e1cdc8c5: "Guardando tema..."
   saving_your_file_please_wait_and_the_modal_will_cl_22275e16: "Guardando su archivo. Aguarde y el modal se cerrará cuando la carga haya finalizado."
   scale_29738cdd: Escala
-  scale_mathman_equation_images_to_match_the_size_of_2bca4e2e: "Imágenes de ecuación a escala de mathman para coincidir con el tamaño de la fuente alrededor."
   scan_again_689cc6d0: "Volver a escanear"
   scan_course_f92be742: "Escanear curso"
   scan_course_fe87e274: "Escanear curso"
@@ -32727,7 +32699,6 @@ es:
   server_server_3ac5f38f: "Servidor: %{server}"
   service_b188a30: Servicio
   service_c3d74594: "Servicio:"
-  service_cloud_ticketing_connector_889e1b7b: "Conector de emisión de boletos de la nube de servicio"
   service_domain_6107fb0c: "Dominio de servicio"
   service_preview_a081df35: "Vista previa del servicio"
   service_type_2fd854bc: "Tipo de servicio"
@@ -37172,8 +37143,6 @@ es:
   thu_59cbcffe: Jue
   thursday_f112cf65: Jueves
   ticket_successfully_submitted_f6254460: "Se presentó el ticket exitosamente."
-  ticketing_system_52205bff: "Sistema de emisión de boletos"
-  ticketing_system_configurations_c4fecd96: "Configuraciones del Sistema de emisión de boletos"
   tiff_c70066a3: TIFF
   time: 
     am: "a. m."
@@ -39180,8 +39149,6 @@ es:
   use_jwts_for_utid_syncing_254f738e: "Utilizar JWT para la sincronización de UTID"
   use_left_and_right_arrows_to_adjust_alpha_e5a482d2: "Use las flechas hacia la izquierda y la derecha para ajustar el alfa."
   use_left_and_right_arrows_to_adjust_color_91a3e639: "Use las flechas hacia la izquierda y la derecha para ajustar el color."
-  use_mathman_to_convert_latex_to_mathml_680ef7b0: "¿Usar MathMan to convert LaTeX a MathML?"
-  use_mathman_to_convert_latex_to_svg_3f61c9b: "¿Usar MathMan to convert LaTeX a SVG?"
   use_modules_to_organize_your_content_and_create_a__1da4149: |-
       Use los módulos para organizar su contenido y crear un flujo lineal para
             lo que deban hacer los estudiantes en el curso. Los módulos pueden usarse para organizar

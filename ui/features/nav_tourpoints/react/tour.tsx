@@ -21,12 +21,10 @@ import Reactour from '@instructure/reactour/dist/reactour.cjs'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import tourPubSub from '@canvas/tour-pubsub'
 import TourContainer from './TourContainer'
-import {Heading} from '@instructure/ui-heading'
 import useLocalStorage from './hooks/useLocalStorage'
 import adminTour from './tours/adminTour'
 import teacherTour from './tours/teacherTour'
 import studentTour from './tours/studentTour'
-import handleOpenTray from './handleOpenTray'
 
 const I18n = createI18nScope('TourPoints')
 
@@ -41,18 +39,6 @@ const allSteps = {
   teacher: teacherTour,
   student: studentTour,
 }
-
-const softCloseSteps = [
-  {
-    selector: '.welcome-tour-link',
-    content: (
-      <section>
-        <Heading level="h3">{I18n.t('Come back later!')}</Heading>
-        {I18n.t('You can access the Welcome Tour here any time as well as other new resources.')}
-      </section>
-    ),
-  },
-]
 
 const Tour = ({roles}: ITour) => {
   const [currentRole, setCurrentRole] = React.useState<Role>(() => {
@@ -81,8 +67,6 @@ const Tour = ({roles}: ITour) => {
   // in user data as a user setting.
   const [hasOpened, setHasOpened] = useLocalStorage(`canvas-tourpoints-shown-${currentRole}`, false)
   const [open, setOpen] = React.useState(!hasOpened)
-  const [reopened, setReopened] = React.useState(false)
-  const [softClose, setSoftClose] = React.useState(false)
 
   React.useEffect(() => {
     // Override the tray dismiss function while this
@@ -90,39 +74,23 @@ const Tour = ({roles}: ITour) => {
     tourPubSub.publish('navigation-tray-override-dismiss', open)
   }, [open])
 
-  const handleSoftClose = React.useCallback(
-    async (options: {forceClose?: boolean} = {}) => {
-      const {forceClose} = options
-      setHasOpened(true)
-      if (softClose || forceClose) {
-        restoreTrayScreenReader()
-        tourPubSub.publish('navigation-tray-close')
-        setOpen(false)
-      } else {
-        // As part of the soft close, open the help tray
-        await handleOpenTray('help')
-
-        setSoftClose(true)
-        const tourElement = document.getElementById('___reactour')
-        if (tourElement) {
-          tourElement.setAttribute('aria-hidden', 'false')
-        }
-      }
-    },
-    [setHasOpened, softClose],
-  )
+  const handleClose = React.useCallback(() => {
+    setHasOpened(true)
+    tourPubSub.publish('navigation-tray-close')
+    setOpen(false)
+  }, [setHasOpened])
 
   React.useEffect(() => {
     const escapeClose = (e: any) => {
       const hasEscapeKeyPressed = e.keyCode === 27
 
       if (hasEscapeKeyPressed && !hasOpened) {
-        handleSoftClose()
+        handleClose()
       }
     }
     document.addEventListener('keydown', escapeClose)
     return () => document.removeEventListener('keydown', escapeClose)
-  }, [handleSoftClose, hasOpened])
+  }, [handleClose, hasOpened])
 
   const restoreTrayScreenReader = () => {
     // Restore the nav tray's screen reader visibility
@@ -160,8 +128,6 @@ const Tour = ({roles}: ITour) => {
       tourPubSub.publish('navigation-tray-close')
       blockApplicationScreenReader()
       setOpen(true)
-      setReopened(true)
-      setSoftClose(true)
 
       // If we are on a course the user is a student in, show the student tour
       if (roles.length === 1) {
@@ -204,22 +170,17 @@ const Tour = ({roles}: ITour) => {
 
   return (
     <Reactour
-      key={`${softClose}-${open}-${currentRole}`}
+      key={`${open}-${currentRole}`}
       CustomHelper={(props: any) => (
         <TourContainer
-          softClose={handleSoftClose}
-          close={() => {
-            tourPubSub.publish('navigation-tray-close')
-            restoreTrayScreenReader()
-            props.close()
-          }}
-          firstLabel={firstStepLabels[currentRole] || ''}
           {...props}
+          close={handleClose}
+          firstLabel={firstStepLabels[currentRole] || ''}
         />
       )}
-      steps={!reopened && softClose ? softCloseSteps : steps}
+      steps={steps}
       isOpen={open}
-      onRequestClose={handleSoftClose}
+      onRequestClose={handleClose}
     />
   )
 }

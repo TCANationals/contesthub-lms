@@ -24,7 +24,8 @@ module Importers
         raise Canvas::Migration::Error, I18n.t("Nothing imported. Mastery Paths are not supported.")
       end
       check_records(@course.assignments, assignments)
-      check_records(@course.assignment_groups, selected(@data[:assignment_groups], :assignment_groups), :name)
+      groups = existing_assignment_groups
+      check_records(groups, selected(@data[:assignment_groups], :assignment_groups), :name)
       target = @migration.migration_settings[:insert_into_module_id].presence
       unless target && @course.context_modules.exists?(id: target)
         modules = []
@@ -45,10 +46,23 @@ module Importers
         raise Canvas::Migration::Error, I18n.t("Nothing imported. Existing course content conflicts with the archive: %{items}", items: @conflicts.to_a.join("; "))
       end
 
-      preserve_course_settings?
+      preserve_course_settings?(groups)
     end
 
     private
+
+    # Opening Assignments can seed a blank course before the first import.
+    # The group importer reuses a matching, unclaimed group by name.
+    def existing_assignment_groups
+      groups = @course.assignment_groups
+      group, other = groups.limit(2).to_a
+      return groups if other || !group || !group.available? || group.position != 1 ||
+                       group.migration_id || group.sis_source_id || group.cloned_item_id || group.integration_data.present? ||
+                       group.group_weight.to_f.nonzero? || group.rules.present? || group.assignment_weighting_scheme.present?
+
+      default = %i[en es].any? { |locale| group.name == I18n.t("assignment_group.default_name", locale:, default: "Assignments") }
+      default && !group.assignments.exists? ? groups.none : groups
+    end
 
     def path_overrides?(items)
       items.any? { |item| item[:assignment_overrides]&.any? { |override| override[:set_type] == "Noop" } }
@@ -154,13 +168,13 @@ module Importers
 
     # Course-wide settings have no additive representation. Only a fresh destination
     # adopts them; a merge must not change grading or visibility for existing work.
-    def preserve_course_settings?
-      associations = %i[assignments assignment_groups wiki_pages context_modules attachments rubrics quizzes
+    def preserve_course_settings?(groups)
+      associations = %i[assignments wiki_pages context_modules attachments rubrics quizzes
                         assessment_question_banks grading_standards groups]
       existing = @course.syllabus_body.present? || @course.default_view != @course.default_home_page ||
                  @course.tab_configuration.present? || @course.course_grading_standard_enabled? ||
                  @course.apply_group_weights? || @course.post_manually? || @course.late_policy.present? ||
-                 associations.any? { |association| @course.public_send(association).exists? }
+                 groups.exists? || associations.any? { |association| @course.public_send(association).exists? }
       if existing && (@data[:course].present? || @data[:late_policy].present?)
         @migration.add_warning(I18n.t("Kept the existing course settings and grading policies while adding archive content."))
       end

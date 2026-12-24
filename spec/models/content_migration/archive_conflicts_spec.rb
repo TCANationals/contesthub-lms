@@ -18,6 +18,25 @@ RSpec.describe ContentMigration, "course archive conflicts" do
     Attachment.create!(context: course, folder:, filename: "data.xlsx", uploaded_data: StringIO.new(contents))
   end
 
+  it "reuses the empty default group on first import" do
+    @copy_to.require_assignment_group
+    group = @copy_to.assignment_groups.first!
+    source = @copy_from.assignment_groups.create!(name: "Assignments", group_weight: 50)
+    @copy_from.assignments.create!(title: "Round", assignment_group: source)
+
+    run_export_and_import
+
+    expect(@copy_to.assignment_groups.pluck(:id, :group_weight)).to eq([[group.id, 50]])
+    expect(@copy_to.assignments.find_by!(title: "Round").assignment_group_id).to eq(group.id)
+  end
+
+  it "protects work in the default group" do
+    group = @copy_to.assignment_groups.create!(name: "Assignments")
+    @copy_to.assignments.create!(title: "Local", assignment_group: group)
+    expect { import_data(assignment_groups: [{ migration_id: "g", title: "Assignments" }]) }
+      .to raise_error(Canvas::Migration::Error, /Assignments/)
+    expect(group.reload.migration_id).to be_nil
+  end
   it "reports a renamed assignment and matching group before adding any files or changing grading" do
     group = @copy_from.assignment_groups.create!(name: "Round", group_weight: 75)
     task = @copy_from.assignments.create!(title: "Incoming", assignment_group: group)

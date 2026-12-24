@@ -36,8 +36,6 @@ class WikiPage < ApplicationRecord
   include DatesOverridable
   include Accessibility::Scannable
 
-  after_update :post_to_pandapub_when_revised
-
   belongs_to :wiki, touch: true
   belongs_to :user
 
@@ -600,16 +598,6 @@ class WikiPage < ApplicationRecord
     if is_front_page?
       self.body = t "#application.wiki_front_page_default_content_course", "Welcome to your new course wiki!" if context.is_a?(Course)
       self.workflow_state = "active"
-    end
-  end
-
-  def post_to_pandapub_when_revised
-    if saved_change_to_revised_at?
-      CanvasPandaPub.post_update(
-        "/private/wiki_page/#{global_id}/update", {
-          revised_at: self.revised_at
-        }
-      )
     end
   end
 

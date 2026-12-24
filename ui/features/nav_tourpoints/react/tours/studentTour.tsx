@@ -17,7 +17,6 @@
  */
 import React from 'react'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import {Link} from '@instructure/ui-link'
 import {Text} from '@instructure/ui-text'
 import {Heading} from '@instructure/ui-heading'
 import handleOpenTray from '../handleOpenTray'
@@ -27,7 +26,7 @@ const I18n = createI18nScope('TourPoints')
 
 export default [
   {
-    selector: '#global_nav_help_link',
+    selector: '#global_nav_dashboard_link',
     content: () => (
       <section>
         {/* Hide the overlay on the first step. */}
@@ -46,8 +45,6 @@ export default [
         <Text as="p">{I18n.t("Here's some quick tips to get you started in Canvas!")}</Text>
         <ol>
           <li>{I18n.t('How do I find my courses?')}</li>
-          <li>{I18n.t('How do I contact my instructor?')}</li>
-          <li>{I18n.t('How do I download the Student App?')}</li>
         </ol>
         <div className="tour-star-image" aria-hidden={true}>
           <img src={assetFactory('star')} alt={I18n.t('star')} />
@@ -74,48 +71,6 @@ export default [
     ),
     actionBefore: async () => {
       await handleOpenTray('courses')
-    },
-  },
-  {
-    selector: '.navigation-tray-container',
-    content: (
-      <section>
-        <Heading level="h3">
-          {I18n.t('How do I download the Student App and get additional help?')}
-        </Heading>
-        <Text as="p">
-          {I18n.t(
-            'Access your courses and groups using any iOS or Android mobile device and find more information in the Help menu.',
-          )}
-        </Text>
-        <ul>
-          <li>
-            <Link
-              as="a"
-              href="https://apps.apple.com/us/app/canvas-student/id480883488"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={I18n.t(`Download Canvas iOS app`)}
-            >
-              iOS
-            </Link>
-          </li>
-          <li>
-            <Link
-              as="a"
-              href="https://play.google.com/store/apps/details?id=com.instructure.candroid&hl=en_US"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={I18n.t(`Download Canvas Android app`)}
-            >
-              Android
-            </Link>
-          </li>
-        </ul>
-      </section>
-    ),
-    actionBefore: async () => {
-      await handleOpenTray('help')
     },
   },
 ]

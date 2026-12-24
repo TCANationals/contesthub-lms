@@ -27,9 +27,8 @@ interface ITourContainer {
   current: number
   totalSteps: number
   gotoStep: (step: number) => void
-  close: (obj: any) => void
+  close: () => void
   firstLabel: string
-  softClose: (obj: any) => void
   content: any
 }
 
@@ -39,7 +38,6 @@ const TourContainer = ({
   gotoStep,
   close,
   firstLabel,
-  softClose = close,
   content,
 }: ITourContainer) => {
   const closeButtonRef: MutableRefObject<any> = React.useRef()
@@ -103,12 +101,12 @@ const TourContainer = ({
               </Button>
             ) : null}
             {current === totalSteps - 1 && (
-              <Button color="primary" onClick={() => close({forceClose: true})}>
+              <Button color="primary" onClick={close}>
                 {I18n.t('Done')}
               </Button>
             )}
             {current === 0 && totalSteps > 1 && (
-              <Button margin="0 small 0 0" onClick={softClose}>
+              <Button margin="0 small 0 0" onClick={close}>
                 {I18n.t('Not Now')}
               </Button>
             )}

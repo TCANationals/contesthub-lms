@@ -58,14 +58,6 @@ describe HealthChecks do
       expect(described_class.process_deep_checks[:critical][:rich_content_service][:status]).to be true
     end
 
-    it "passes the mathman check" do
-      allow(CanvasHttp).to receive(:get).with(any_args).and_return(success_response)
-      allow(MathMan).to receive_messages(url_for: "www.example.com", use_for_svg?: true)
-
-      expect(described_class.process_deep_checks[:critical][:mathman][:status]).to be true
-    end
-
-
     it "passes the page view checks" do
       allow(CanvasHttp).to receive(:get).with(any_args).and_return(success_response)
       allow(ConfigFile).to receive(:load).and_call_original

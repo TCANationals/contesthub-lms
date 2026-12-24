@@ -48,7 +48,7 @@ describe "New SideNav Navigation" do
 
       it "handles tray navigation correctly" do
         get "/"
-        tray_ids = %w[profile-tray courses-tray history-tray help-tray]
+        tray_ids = %w[profile-tray courses-tray history-tray]
         tray_ids.each do |tray_id|
           tray = f("##{tray_id}")
           tray.click
@@ -115,7 +115,7 @@ describe "New SideNav Navigation" do
 
       it "handles tray navigation correctly" do
         get "/"
-        tray_ids = %w[profile-tray courses-tray history-tray help-tray]
+        tray_ids = %w[profile-tray courses-tray history-tray]
         tray_ids.each do |tray_id|
           tray = f("##{tray_id}")
           tray.click

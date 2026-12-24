@@ -47,21 +47,5 @@ describe EquationImagesController do
       get "show", params: { id: "foo", scale: 2 }
       expect(response).to redirect_to("http://latex.codecogs.com/svg.latex?foo")
     end
-
-    context "when using MathMan" do
-      let(:service_url) { "http://get.mml.com" }
-
-      before { allow(MathMan).to receive_messages(url_for: service_url, use_for_svg?: true) }
-
-      it "redirects to service_url" do
-        get :show, params: { id: "5" }
-        expect(response).to redirect_to(/#{service_url}/)
-      end
-
-      it "includes the scale param if present" do
-        get :show, params: { id: "5", scale: 2 }
-        expect(MathMan).to have_received(:url_for).with(latex: "5", target: :svg, scale: "2")
-      end
-    end
   end
 end

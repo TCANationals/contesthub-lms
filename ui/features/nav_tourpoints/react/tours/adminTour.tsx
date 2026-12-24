@@ -28,7 +28,7 @@ const I18n = createI18nScope('TourPoints')
 
 export default [
   {
-    selector: '#global_nav_help_link',
+    selector: '#global_nav_dashboard_link',
     content: () => (
       <section>
         {/* Hide the overlay on the first step. */}
@@ -51,8 +51,6 @@ export default [
         </p>
         <ol>
           <li>{I18n.t('Add People and Courses to Canvas')}</li>
-          <li>{I18n.t('Quickly share Course Content and Templates with Teachers')}</li>
-          <li>{I18n.t('Find Training Resources and More Help')}</li>
         </ol>
         <div className="tour-star-image" aria-hidden={true}>
           <img src={assetFactory('star')} alt={I18n.t('star')} />
@@ -92,27 +90,6 @@ export default [
     ),
     actionBefore: async () => {
       await handleOpenTray('accounts')
-    },
-  },
-  {
-    selector: '.navigation-tray-container',
-    content: (
-      <section>
-        <Heading level="h3">{I18n.t('Find Training Resources and More Help')}</Heading>
-        <Text as="p">
-          <Link
-            as="a"
-            href={I18n.t('#community.admin_training_services_portal')}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {I18n.t('Access Canvas training videos and courses')}
-          </Link>
-        </Text>
-      </section>
-    ),
-    actionBefore: async () => {
-      await handleOpenTray('help')
     },
   },
 ]

@@ -23,11 +23,11 @@
  * Full docs: https://github.com/decaffeinate/decaffeinate/blob/main/docs/suggestions.md
  */
 import $ from 'jquery'
-import {throttle, pick, omit, has} from 'es-toolkit/compat'
+import {pick, omit, has} from 'es-toolkit/compat'
 import Backbone from '@canvas/backbone'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import DefaultUrlMixin from '@canvas/backbone/DefaultUrlMixin'
-import PandaPubPoller from '@canvas/panda-pub-poller'
+import poll from '@canvas/backbone/poll'
 import '@canvas/rails-flash-notifications'
 import '@canvas/jquery/jquery.disableWhileLoading'
 
@@ -39,11 +39,6 @@ const pageRevisionOptions = ['contextAssetString', 'page', 'pageUrl', 'latest', 
 
 export default (WikiPageRevision = (function () {
   WikiPageRevision = class WikiPageRevision extends Backbone.Model {
-    constructor(...args) {
-      super(...args)
-      this.doPoll = this.doPoll.bind(this)
-    }
-
     static initClass() {
       this.mixin(DefaultUrlMixin)
     }
@@ -89,53 +84,22 @@ export default (WikiPageRevision = (function () {
     }
 
     pollForChanges(interval) {
-      if (interval == null) {
-        interval = 30000
-      }
-      if (!this._poller) {
-        // When an update arrives via pandapub, we're just going to trigger a
-        // normal poll. However, updates might arrive quickly, and we don't want
-        // to poll any more than the normal interval, so we created a throttled
-        // version of our poll method.
-        let pp
-        const throttledPoll = throttle(this.doPoll, interval)
-
-        this._poller = new PandaPubPoller(interval, interval * 10, throttledPoll)
-        if ((pp = window.ENV.WIKI_PAGE_PANDAPUB)) {
-          this._poller.setToken(pp.CHANNEL, pp.TOKEN)
-        }
-        this._poller.setOnData(() => throttledPoll())
-        return this._poller.start()
+      if (this.pollInterval == null) {
+        this.pollInterval = interval ?? 30000
+        this.startPolling()
       }
     }
 
     startPolling() {
-      if (this._poller) {
-        return this._poller.start()
-      }
+      if (this.pollInterval == null || this.cancelPoll) return
+      this.cancelPoll = poll(this.pollInterval, (next, stop) => {
+        this.fetch().done(next).fail(stop)
+      })
     }
 
     stopPolling() {
-      if (this._poller) {
-        return this._poller.stop()
-      }
-    }
-
-    doPoll(done) {
-      if (!this._poller || !this._poller.isRunning()) {
-        return
-      }
-
-      return this.fetch().done(function (data, status, xhr) {
-        status = xhr.status.toString()
-        if (status[0] === '4' || status[0] === '5') {
-          this._poller.stop()
-        }
-
-        if (done) {
-          return done()
-        }
-      })
+      this.cancelPoll?.()
+      this.cancelPoll = null
     }
 
     parse(response, _options) {

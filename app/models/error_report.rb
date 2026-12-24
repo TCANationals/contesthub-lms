@@ -29,14 +29,6 @@ class ErrorReport < ApplicationRecord
   before_save :truncate_enormous_fields
   before_save :normalize_user_roles
 
-  # Define a custom callback for external notification of an error report.
-  define_callbacks :on_send_to_external
-
-  def send_to_external
-    truncate_fields_for_external
-    run_callbacks(:on_send_to_external)
-  end
-
   def truncate_enormous_fields
     self.message = message.truncate(1024, omission: "...<truncated>") if message
     data["exception_message"] = data["exception_message"].truncate(1024, omission: "...<truncated>") if data["exception_message"]
@@ -244,14 +236,6 @@ class ErrorReport < ApplicationRecord
 
   private
 
-  def truncate_fields_for_external
-    # Truncate fields that are too long for external systems to handle
-    # 255 characters is still quite generous for a subject line
-    # If url is populated it will remain preserved in its entirety in the http_env as HTTP_REFERER
-    self.url = truncate_query_params_in_url(url) if url.present?
-    self.subject = subject.truncate(self.class.maximum_string_length) if subject.present?
-  end
-
   def normalize_user_roles
     return unless data.key?("user_roles")
 
@@ -266,20 +250,5 @@ class ErrorReport < ApplicationRecord
                          else
                            data["user_roles"].to_s
                          end
-  end
-
-  def truncate_query_params_in_url(url, max_length = self.class.maximum_string_length)
-    return url if url.length <= max_length
-
-    uri = URI.parse(url)
-    base_url = "#{uri.scheme}://#{uri.host}#{uri.path}" # preserve the scheme, host, and path
-    remaining_length = max_length - base_url.length - 1 # 1 for the "?" character
-
-    if uri.query
-      truncated_query = uri.query[0, remaining_length]
-      "#{base_url}?#{truncated_query}"
-    else
-      base_url
-    end
   end
 end

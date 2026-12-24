@@ -16,10 +16,6 @@ development:
           - 'docker'
           - 'localhost'
         canvas_apps_lti_usage_url: "https://example.com" # Change this to your own URL if need be
-      math-man:
-        base_url: 'http://mathman.docker'
-        use_for_svg: 'false'
-        use_for_mml: 'false'
       learn_platform_global_api:
         enabled_for_canvas: false
         url: 'http://127.0.0.1:9292/'

@@ -64,7 +64,4 @@
 
     <%= render :partial => 'shared/dashboard_card' %>
   <% end %>
-  <% unless @content_only || Canvas.revision.blank? %>
-    <p class="clear"><small><%= render partial: "shared/footer_links" %></small></p>
-  <% end %>
 </div>

@@ -27,9 +27,4 @@ export type InstServerCommonBasic = {
   allowMediaComments?: boolean
   environment?: string
   logPageViews?: boolean
-  pandaPubSettings?: Partial<{
-    application_id: unknown
-    push_url: string
-    // May not be complete
-  }>
 }

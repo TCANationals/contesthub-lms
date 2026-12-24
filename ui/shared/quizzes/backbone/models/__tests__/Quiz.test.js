@@ -22,11 +22,8 @@ import Assignment from '@canvas/assignments/backbone/models/Assignment'
 import AssignmentOverrideCollection from '@canvas/assignments/backbone/collections/AssignmentOverrideCollection'
 import fakeENV from '@canvas/test-utils/fakeENV'
 import '@canvas/jquery/jquery.ajaxJSON'
-import PandaPubPoller from '@canvas/panda-pub-poller'
 import {http, HttpResponse} from 'msw'
 import {setupServer} from 'msw/node'
-
-vi.mock('@canvas/panda-pub-poller')
 
 const server = setupServer()
 
@@ -237,7 +234,6 @@ describe('Quiz#multipleDueDates', () => {
 describe('Quiz polling', () => {
   let quiz
   let fetchMock
-  let pollerMock
 
   beforeEach(() => {
     vi.useFakeTimers()
@@ -257,15 +253,6 @@ describe('Quiz polling', () => {
         return Promise.resolve()
       },
     }))
-
-    pollerMock = {
-      start: vi.fn(),
-      stop: vi.fn(),
-    }
-    PandaPubPoller.mockImplementation((_interval, _maxAttempts, callback) => {
-      callback(() => {})
-      return pollerMock
-    })
   })
 
   afterEach(() => {
@@ -273,20 +260,17 @@ describe('Quiz polling', () => {
     vi.useRealTimers()
   })
 
-  it('polls for updates (duplicate)', () => {
+  it.each(['duplicating', 'importing'])('polls until the quiz finishes %s', workflow_state => {
+    quiz.set('workflow_state', workflow_state)
     quiz.pollUntilFinishedLoading(4000)
+    vi.advanceTimersByTime(3999)
+    expect(fetchMock).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1)
     expect(fetchMock).toHaveBeenCalledWith({
       url: '/api/v1/courses/1/assignments/7?result_type=Quiz',
     })
-    expect(pollerMock.start).toHaveBeenCalled()
-  })
-
-  it('polls for updates (importing)', () => {
-    quiz.set('workflow_state', 'importing')
-    quiz.pollUntilFinishedLoading(4000)
-    expect(fetchMock).toHaveBeenCalledWith({
-      url: '/api/v1/courses/1/assignments/7?result_type=Quiz',
-    })
-    expect(pollerMock.start).toHaveBeenCalled()
+    quiz.set('workflow_state', 'unpublished')
+    vi.advanceTimersByTime(8000)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 })

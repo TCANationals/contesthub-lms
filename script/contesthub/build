@@ -6,7 +6,6 @@ set -euo pipefail
 [[ $# == 1 || $# == 2 ]] || exit 2
 cd "$(git rev-parse --show-toplevel)"
 revision=$(git rev-parse --verify --end-of-options "${2:-HEAD}^{commit}")
-out=${CONTESTHUB_RELEASE_DIR:?Supply an artifact directory outside the checkout}
 base=${CONTESTHUB_RUBY_BASE:?Supply the prebuilt base image ID as sha256:...}
 [[ $base =~ ^sha256:[a-f0-9]{64}$ ]]
 [[ $(docker image inspect --format '{{.Id}}' "$base") == "$base" ]]
@@ -21,9 +20,3 @@ git -c core.autocrlf=false archive --format=tar "$revision" | docker build --pul
   --build-arg "RUBY_BASE=$local_base" --build-arg "REVISION=$revision" \
   --label "org.opencontainers.image.revision=$revision" \
   --label "org.opencontainers.image.base.digest=$base" -t "$1" -f build/contesthub.Dockerfile -
-# Serve beside the application, not in its writable attachment store.
-mkdir -p -- "$out"
-archive=$(mktemp "$out/.source-XXXXXXXX")
-trap 'rm -f -- "$archive"' EXIT
-git -c core.autocrlf=false archive --prefix="contesthub-$revision/" "$revision" | gzip -n > "$archive"
-mv -f -- "$archive" "$out/contesthub-$revision.tar.gz"

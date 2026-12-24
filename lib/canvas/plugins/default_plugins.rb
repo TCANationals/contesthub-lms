@@ -19,19 +19,6 @@
 
 module Canvas::Plugins::DefaultPlugins
   def self.apply_all
-    Canvas::Plugin.register("mathman", nil, {
-                              name: -> { t :name, "MathMan" },
-                              description: -> { t :description, "A simple microservice that converts LaTeX formulae to MathML and SVG" },
-                              author: "Instructure",
-                              author_website: "http://www.instructure.com",
-                              version: "1.0.0",
-                              settings_partial: "plugins/mathman_settings",
-                              settings: {
-                                use_for_svg: false,
-                                use_for_mml: false
-                              }
-                            })
-
     Canvas::Plugin.register "canvas_cartridge_importer", :export_system, {
       name: -> { I18n.t "canvas_cartridge_name", "Canvas Cartridge Importer" },
       display_name: -> { I18n.t "canvas_cartridge_display", "Canvas Common Cartridge" },
@@ -128,22 +115,6 @@ module Canvas::Plugins::DefaultPlugins
                               settings: nil
                             })
 
-    Canvas::Plugin.register("pandapub", nil, {
-                              name: -> { t :name, "PandaPub" },
-                              description: -> { t :description, "Pub/Sub service" },
-                              author: "Instructure",
-                              author_website: "http://www.instructure.com",
-                              version: "1.0.0",
-                              settings: {
-                                base_url: nil,
-                                application_id: nil,
-                                key_id: nil,
-                                key_secret: nil
-                              },
-                              settings_partial: "plugins/panda_pub_settings",
-                              validator: "PandaPubValidator"
-                            })
-    Canvas::Plugins::TicketingSystem.register!
     Canvas::Plugin.register("inst_fs", nil, {
                               name: -> { t :name, "Inst-FS" },
                               description: -> { t :description, "File service that proxies for S3." },
