@@ -441,7 +441,7 @@ GEM
       railties (>= 6.0, < 8.2)
     packs-specification (0.0.11)
       sorbet-runtime
-    parallel (1.27.0)
+    parallel (2.3.0)
     parser (3.3.11.1)
       ast (~> 2.4.1)
       racc
@@ -675,11 +675,11 @@ GEM
     statsd-ruby (1.5.0)
     stringio (3.2.0)
     swearjar (1.4.0)
-    switchman (4.2.4)
-      activerecord (>= 7.1, < 8.1)
+    switchman (4.4.0)
+      activerecord (>= 7.1, < 8.2)
       guardrail (~> 3.1.0)
-      parallel (~> 1.22)
-      railties (>= 7.1, < 8.1)
+      parallel (>= 1.22, < 3.0)
+      railties (>= 7.1, < 8.2)
     switchman-inst-jobs (4.3.2)
       inst-jobs (>= 2.4.9, < 4.0)
       parallel (>= 1.19)
@@ -805,7 +805,7 @@ DEPENDENCIES
   once-ler (~> 2.0)
   ostruct (~> 0.6)
   outrigger (~> 3.0)
-  parallel (~> 1.23)
+  parallel (~> 2.3)
   pdf-reader (~> 2.17)
   pg (~> 1.6)
   pg_query (~> 6.0)
@@ -1035,7 +1035,7 @@ CHECKSUMS
   ostruct (0.6.3) sha256=95a2ed4a4bd1d190784e666b47b2d3f078e4a9efda2fccf18f84ddc6538ed912
   outrigger (3.2.0) sha256=2e1ead938de4c45f833109b814a876b81546c162c1f05fcbb1471eec787d0409
   packs-specification (0.0.11) sha256=2b6ba6e0dd79af599796d4c8203234ce9a626bca42cb36fcceeac3d95731c86d
-  parallel (1.27.0) sha256=4ac151e1806b755fb4e2dc2332cbf0e54f2e24ba821ff2d3dcf86bf6dc4ae130
+  parallel (2.3.0) sha256=f75a3e904101ce6a1ccb6b8dc800cbafd42166d83330192438dcf29395167a6f
   parser (3.3.11.1) sha256=d17ace7aabe3e72c3cc94043714be27cc6f852f104d81aa284c2281aecc65d54
   pdf-reader (2.17.0) sha256=c11077c58e9b8ec198e35b455b159e9ecdd5e5820dcfd602d6759dc5632e1019
   pg (1.6.3) sha256=1388d0563e13d2758c1089e35e973a3249e955c659592d10e5b77c468f628a99
@@ -1133,7 +1133,7 @@ CHECKSUMS
   statsd-ruby (1.5.0) sha256=369ddf09537408e273849e09b84d4edbdac24ac461f5c9b6cacb0e4398190109
   stringio (3.2.0) sha256=c37cb2e58b4ffbd33fe5cd948c05934af997b36e0b6ca6fdf43afa234cf222e1
   swearjar (1.4.0) sha256=65d8582093214b37da5a0f043e3ab39c9a2b0e90cbcf23458d16fcf9caf208cb
-  switchman (4.2.4) sha256=589d23e4831c3e5ace250b7e914e9c7276ad90fd7ffc94877221ab5f327592e5
+  switchman (4.4.0) sha256=a4eea6a44b13cb11e47ccaed9a3dc20f1e3d65c82028ca0777a9558c7e6d63de
   switchman-inst-jobs (4.3.2) sha256=65376741065c4e48ef01dedb08bdbd95f96f87e4cbc5e0924df7860dd79224cc
   syslog (0.4.0) sha256=c4c38ae982fe72903ec41094b5e5f2dcbbc66f510d0225c9702e5e980d827472
   testrail_client (0.0.1) sha256=81d9f90c1b22958bba5027bd4d7f16acb5deb2f10f344f507d7a6ca9153d2245
