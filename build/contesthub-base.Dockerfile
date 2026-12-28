@@ -1,6 +1,6 @@
 # Provision once for both builds. The release records the resulting image ID.
 # Take only the official Ruby prefix, not the older OS or its native libraries.
-FROM ruby:3.4-slim-bookworm@sha256:1485de241ece6ca3bab3b2c89c5ada167037b49c2e0ffa69e444bd2edba9c97c AS ruby
+FROM ruby:4.0-slim-bookworm@sha256:dc55d62d20a2260a19b16a2a74d12ee2adff854401b132ed3e4d44b15f0d1662 AS ruby
 FROM ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd
 COPY --from=ruby /usr/local/ /usr/local/
 RUN --mount=type=bind,from=ruby,source=/etc/ssl/certs/ca-certificates.crt,target=/tmp/bootstrap.crt \
