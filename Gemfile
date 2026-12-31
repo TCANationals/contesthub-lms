@@ -121,7 +121,7 @@ group :development do
   gem "spring-commands-rubocop", "~> 0.4"
   gem "ruby-lsp-rspec", "~> 0.1.18", require: false
 
-  gem "debug", "~> 1.10", platform: :mri, require: false
+  gem "debug", "~> 1.11", platform: :mri, require: false
 end
 
 group :test do
